@@ -1,0 +1,13 @@
+language js
+
+// A module imports only lower levels, in every layer: videos < rooms.
+or {
+  JsModuleSource(),
+  JsImportCallExpression()
+} as $source where {
+  $filename <: r".*src/modules/([^/]+)/.*"($from),
+  $source <: r"(?s).*~/modules/([^/]+)/.*"($to),
+  not $from <: $to,
+  $from <: r"videos",
+  register_diagnostic(span=$source, message="A module imports only lower levels: videos < rooms.")
+}

@@ -1,0 +1,383 @@
+[
+  {
+    "id": "br-olinda-1",
+    "youtubeId": "9J05TkfKxkA",
+    "continent": "south-america",
+    "country": "BR",
+    "city": {
+      "en": "Olinda",
+      "pt-BR": "Olinda"
+    },
+    "lat": -8.01361,
+    "lng": -34.85025,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [452, 775],
+    "endSeconds": 1099,
+    "evidence": {
+      "title": "Caminhando no Alto da Sé em Olinda (Pernambuco) Virtual Tour - Walking in Brazil.",
+      "channel": "Walking Tours Around the World",
+      "place": "Alto da Sé, Carmo, Olinda, Pernambuco, Northeast Region, 53120-120, Brazil",
+      "osm": "W574202820"
+    },
+    "spot": "Alto da Sé"
+  },
+  {
+    "id": "jp-kyoto-1",
+    "youtubeId": "Dc4efPwpSIU",
+    "continent": "asia",
+    "country": "JP",
+    "city": {
+      "en": "Kyoto",
+      "pt-BR": "Quioto"
+    },
+    "lat": 35.00469,
+    "lng": 135.7784,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [917, 1573],
+    "endSeconds": 2228,
+    "evidence": {
+      "title": "Gion, Kyoto, Japan Walking Tour 🇯🇵 4K | Kyoto Everyone Dreams Of | Yasaka Shrine & Hidden streets.",
+      "channel": "The Transit Lens",
+      "place": "Gion, Higashiyama Ward, Kyoto, Kyoto Prefecture, Japan",
+      "osm": "R9541222"
+    },
+    "spot": "Gion"
+  },
+  {
+    "id": "pt-lisbon-1",
+    "youtubeId": "Gb8ADjb7GEc",
+    "continent": "europe",
+    "country": "PT",
+    "city": {
+      "en": "Lisbon",
+      "pt-BR": "Lisboa"
+    },
+    "lat": 38.71177,
+    "lng": -9.12838,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [934, 1602],
+    "endSeconds": 2270,
+    "evidence": {
+      "title": "🇵🇹 [4K WALK] Alfama Lisbon Portugal Walking Tour 2023 - With Captions!",
+      "channel": "Portugal Walking Tour",
+      "place": "Alfama, Santa Maria Maior, Madalena, Lisbon, 1100-095, Portugal",
+      "osm": "N207597971"
+    },
+    "spot": "Alfama"
+  },
+  {
+    "id": "ma-chefchaouen-1",
+    "youtubeId": "8tC39x6zuv4",
+    "continent": "africa",
+    "country": "MA",
+    "city": {
+      "en": "Chefchaouen",
+      "pt-BR": "Chefchaouen"
+    },
+    "lat": 35.17008,
+    "lng": -5.27666,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [2732, 4684],
+    "endSeconds": 6635,
+    "evidence": {
+      "title": "CHEFCHAOUEN 😍 MOST BEAUTIFUL PLACE IN MOROCCO ❤️ | 4K UHD Walking Tour with Captions",
+      "channel": "Walk and Camera",
+      "place": "Chefchaouen ⵜⵛⴻⴼⵜⵛⴰⵡⴻⵏ شفشاون, Chefchaouen, Chefchaouen Province, Tangier-Tetouan-Al-Hoceima, Morocco",
+      "osm": "R4666456"
+    }
+  },
+  {
+    "id": "mx-guanajuato-1",
+    "youtubeId": "l8AVTChIxoQ",
+    "continent": "north-america",
+    "country": "MX",
+    "city": {
+      "en": "Guanajuato",
+      "pt-BR": "Guanajuato"
+    },
+    "lat": 21.01588,
+    "lng": -101.25284,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [1479, 2536],
+    "endSeconds": 3593,
+    "evidence": {
+      "title": "Guanajuato, MEXICO - Historic Center of Guanajuato 4K Walking Tour",
+      "channel": "Walking Expedition",
+      "place": "Guanajuato City, Municipio de Guanajuato, Guanajuato, 36003, Mexico",
+      "osm": "N269907416"
+    }
+  },
+  {
+    "id": "nz-wellington-1",
+    "youtubeId": "n-GS-vfMS8w",
+    "continent": "oceania",
+    "country": "NZ",
+    "city": {
+      "en": "Wellington",
+      "pt-BR": "Wellington"
+    },
+    "lat": -41.29586,
+    "lng": 174.77428,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [1056, 1811],
+    "endSeconds": 2566,
+    "evidence": {
+      "title": "WELLINGTON New Zealand 4K Walking Tour | Cuba Street - Courtenay Place - Mount Victoria 4K Walk",
+      "channel": "Woodward Culture",
+      "place": "Cuba Street, Mount Cook, Wellington, Wellington City, Wellington, 6040, New Zealand",
+      "osm": "W5181979"
+    },
+    "spot": "Cuba Street"
+  },
+  {
+    "id": "br-sao-paulo-3",
+    "youtubeId": "WcjGyIjHLDA",
+    "continent": "south-america",
+    "country": "BR",
+    "city": {
+      "en": "São Paulo",
+      "pt-BR": "São Paulo"
+    },
+    "lat": -23.55039,
+    "lng": -46.63308,
+    "radiusKm": 8,
+    "movement": "driving",
+    "light": "night",
+    "startSeconds": [919, 1576],
+    "endSeconds": 2232,
+    "evidence": {
+      "title": "Sao Paulo 4K - Night Drive",
+      "channel": "J Utah",
+      "place": "Sé Square, Glicério, Sé, São Paulo, Southeast Region, 01001-000, Brazil",
+      "osm": "W75488634"
+    },
+    "spot": "Praça da Sé"
+  },
+  {
+    "id": "br-salvador-2",
+    "youtubeId": "Z_6vS1AXyKk",
+    "continent": "south-america",
+    "country": "BR",
+    "city": {
+      "en": "Salvador",
+      "pt-BR": "Salvador"
+    },
+    "lat": -12.97409,
+    "lng": -38.51336,
+    "radiusKm": 4,
+    "movement": "drone",
+    "light": "day",
+    "startSeconds": [423, 725],
+    "endSeconds": 1027,
+    "evidence": {
+      "title": "Salvador como você nunca viu | Salvador, Bahia, Brazil - Drone 4K 60fps",
+      "channel": "Above The Grid",
+      "place": "Elevador Lacerda, Praça Visconde de Cayru, Comércio, Salvador, Bahia, Northeast Region, 40015-170, Brazil",
+      "osm": "W59224731"
+    },
+    "spot": "Elevador Lacerda"
+  },
+  {
+    "id": "br-manaus-1",
+    "youtubeId": "iJvPeHx7N4Q",
+    "continent": "south-america",
+    "country": "BR",
+    "city": {
+      "en": "Manaus",
+      "pt-BR": "Manaus"
+    },
+    "lat": -3.13028,
+    "lng": -60.02341,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [548, 940],
+    "endSeconds": 1331,
+    "evidence": {
+      "title": "Manaus Amazonas Brazil - Downtown Walking Tour | 4K Walk",
+      "channel": "Cat Eye Walking",
+      "place": "Amazon Theatre, Rua Teixeira de Queiroz, Loteamento Parque Aruanã, Centro, Manaus, Amazonas, North Region, 69036-110, Brazil",
+      "osm": "W794449274"
+    },
+    "spot": "Teatro Amazonas"
+  },
+  {
+    "id": "br-paraty-1",
+    "youtubeId": "KopZzPhi_Dk",
+    "continent": "south-america",
+    "country": "BR",
+    "city": {
+      "en": "Paraty",
+      "pt-BR": "Paraty"
+    },
+    "lat": -23.21907,
+    "lng": -44.71335,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [1222, 2095],
+    "endSeconds": 2969,
+    "evidence": {
+      "title": "Walking Through PARATY, Brazil 🇧🇷 | One of Brazil's Most Beautiful Colonial Towns (4K)",
+      "channel": "HP Walking Tours",
+      "place": "Old Town, Paraty, Rio de Janeiro, Southeast Region, 23970-000, Brazil",
+      "osm": "N12546214940"
+    }
+  },
+  {
+    "id": "br-fortaleza-2",
+    "youtubeId": "4LdTAB_Ny28",
+    "continent": "south-america",
+    "country": "BR",
+    "city": {
+      "en": "Fortaleza",
+      "pt-BR": "Fortaleza"
+    },
+    "lat": -3.72056,
+    "lng": -38.50848,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "night",
+    "startSeconds": [512, 878],
+    "endSeconds": 1244,
+    "evidence": {
+      "title": "Caminhada Noturna Pela Orla da Praia de Iracema em Fortaleza-Ceará. 🇧🇷 4K Virtual Walking Tour.",
+      "channel": "Walking Tours Around the World",
+      "place": "Praia de Iracema, Meireles, Fortaleza, Ceará, Northeast Region, Brazil",
+      "osm": "R5891637"
+    },
+    "spot": "Praia de Iracema"
+  },
+  {
+    "id": "it-venice-1",
+    "youtubeId": "2BfHMnDOteA",
+    "continent": "europe",
+    "country": "IT",
+    "city": {
+      "en": "Venice",
+      "pt-BR": "Veneza"
+    },
+    "lat": 45.43426,
+    "lng": 12.33867,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [4965, 8512],
+    "endSeconds": 12058,
+    "evidence": {
+      "title": "Venice, Italy Ultimate Walking Tour – Rialto, San Marco & Historic Venice | 4K 60fps",
+      "channel": "Prowalk Tours",
+      "place": "St. Mark's Square, San Marco, Venezia-Murano-Burano, Lido, Venice, Venezia, Veneto, 30124, Italy",
+      "osm": "W172349507"
+    },
+    "spot": "Piazza San Marco"
+  },
+  {
+    "id": "us-chicago-2",
+    "youtubeId": "9Prtp_eNUiI",
+    "continent": "north-america",
+    "country": "US",
+    "city": {
+      "en": "Chicago",
+      "pt-BR": "Chicago"
+    },
+    "lat": 41.88161,
+    "lng": -87.62946,
+    "radiusKm": 8,
+    "movement": "driving",
+    "light": "night",
+    "startSeconds": [1112, 1906],
+    "endSeconds": 2701,
+    "evidence": {
+      "title": "Chicago 4K - Night Drive - Driving Downtown",
+      "channel": "J Utah",
+      "place": "Loop, Chicago, South Chicago Township, Cook County, Illinois, United States",
+      "osm": "R9833255"
+    },
+    "spot": "The Loop"
+  },
+  {
+    "id": "za-cape-town-3",
+    "youtubeId": "69DzEF_RAcA",
+    "continent": "africa",
+    "country": "ZA",
+    "city": {
+      "en": "Cape Town",
+      "pt-BR": "Cidade do Cabo"
+    },
+    "lat": -33.95906,
+    "lng": 18.40387,
+    "radiusKm": 15,
+    "movement": "drone",
+    "light": "day",
+    "startSeconds": [228, 391],
+    "endSeconds": 555,
+    "evidence": {
+      "title": "Cape Town, South Africa 🇿🇦 - by drone [4K]",
+      "channel": "Drone Snap",
+      "place": "Table Mountain, Bakoven, Cape Town Ward 54, Cape Town, City of Cape Town, Western Cape, South Africa",
+      "osm": "W112264998"
+    },
+    "spot": "Table Mountain"
+  },
+  {
+    "id": "au-sydney-2",
+    "youtubeId": "1eD7PAd-hzw",
+    "continent": "oceania",
+    "country": "AU",
+    "city": {
+      "en": "Sydney",
+      "pt-BR": "Sydney"
+    },
+    "lat": -33.86755,
+    "lng": 151.19956,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "night",
+    "startSeconds": [1313, 2252],
+    "endSeconds": 3190,
+    "evidence": {
+      "title": "Sydney Night Walk 4K 🇦🇺 Darling Harbour Christmas Lights (No Talking)",
+      "channel": "Down Under Walks 4K",
+      "place": "Darling Harbour, Sydney, New South Wales, Australia",
+      "osm": "N25843272"
+    },
+    "spot": "Darling Harbour"
+  },
+  {
+    "id": "eg-cairo-1",
+    "youtubeId": "YVYDz_coSfY",
+    "continent": "africa",
+    "country": "EG",
+    "city": {
+      "en": "Cairo",
+      "pt-BR": "Cairo"
+    },
+    "lat": 30.04894,
+    "lng": 31.26134,
+    "radiusKm": 2,
+    "movement": "walking",
+    "light": "day",
+    "startSeconds": [1851, 3173],
+    "endSeconds": 4495,
+    "evidence": {
+      "title": "Cairo's Khan el-Khalili Walking Tour (4K/60fps)",
+      "channel": "Prowalk Tours",
+      "place": "Khan El Khalili, Islamic Cairo, Cairo, 11261, Egypt",
+      "osm": "W709581114"
+    },
+    "spot": "Khan el-Khalili"
+  }
+]

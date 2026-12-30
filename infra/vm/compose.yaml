@@ -1,0 +1,31 @@
+name: mapagaio
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  logging:
+    driver: local
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  game:
+    <<: *hardened
+    image: ${MAPAGAIO_IMAGE:?set it in .env}
+    ports: ["127.0.0.1:8300:3000"]
+    mem_limit: 1g
+    cpus: 1.5
+
+  cloudflared:
+    <<: *hardened
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      game: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 0.5

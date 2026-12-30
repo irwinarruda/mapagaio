@@ -1,0 +1,114 @@
+name: Add a video
+description: Suggest a video of a place for the game to draw
+title: "Video: "
+labels: [video]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A good video films one real place for a few minutes, from the ground or from the air, and its title or description says where it is. The rest is looked up for you, and a comment here says what was found.
+  - type: input
+    id: video
+    attributes:
+      label: YouTube link
+      placeholder: https://www.youtube.com/watch?v=…
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: OpenStreetMap link
+      description: Search for the square, street or neighborhood on [openstreetmap.org](https://www.openstreetmap.org), choose it in the list, and copy the address. It has `/node/`, `/way/` or `/relation/` in it.
+      placeholder: https://www.openstreetmap.org/way/…
+    validations:
+      required: true
+  - type: input
+    id: city
+    attributes:
+      label: City
+      description: Its usual name in English.
+      placeholder: Lisbon
+    validations:
+      required: true
+  - type: input
+    id: cityInPortuguese
+    attributes:
+      label: City in Portuguese
+      description: Only if you know it. Otherwise it is looked up.
+      placeholder: Lisboa
+  - type: dropdown
+    id: continent
+    attributes:
+      label: Continent
+      options:
+        - South America
+        - North America
+        - Europe
+        - Asia
+        - Africa
+        - Oceania
+    validations:
+      required: true
+  - type: dropdown
+    id: movement
+    attributes:
+      label: Kind of video
+      options:
+        - Walking
+        - Driving
+        - Drone
+    validations:
+      required: true
+  - type: dropdown
+    id: light
+    attributes:
+      label: Time of day
+      options:
+        - Day
+        - Night
+    validations:
+      required: true
+  - type: dropdown
+    id: reach
+    attributes:
+      label: Reach
+      description: How far from that point the video goes. A pin inside it is a perfect guess.
+      options:
+        - "1 km: a square, a street or a beach"
+        - "2 km: a neighborhood"
+        - "5 km: a whole town"
+        - "10 km: a long drive or a flight"
+    validations:
+      required: true
+  - type: input
+    id: from
+    attributes:
+      label: Starts at
+      description: When the part filmed there starts. Leave out the intro, and any title that names the place.
+      placeholder: "2:30"
+    validations:
+      required: true
+  - type: input
+    id: to
+    attributes:
+      label: Ends at
+      description: When it ends, before the credits and the end cards. At least two minutes after the start.
+      placeholder: "48:00"
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: What names the place
+      description: Copy the words of the title or the description that say where it was filmed. They are for whoever reviews this, and the game does not keep them.
+    validations:
+      required: true
+  - type: checkboxes
+    id: promises
+    attributes:
+      label: Before you send it
+      options:
+        - label: I watched the start, the middle and the end of that part, and all of it is in that place
+          required: true
+        - label: Nothing on the screen gives the answer away at once, like a caption with the name of the city
+          required: true

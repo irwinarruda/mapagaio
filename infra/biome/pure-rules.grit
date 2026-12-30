@@ -1,0 +1,9 @@
+language js
+
+or {
+  `Date.now`,
+  `new Date()`,
+  `Math.random`
+} as $source where {
+  register_diagnostic(span=$source, message="The rules have no clock and no chance of their own: take the time or the draw as an argument.")
+}

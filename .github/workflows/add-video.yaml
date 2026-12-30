@@ -1,0 +1,100 @@
+name: Add a video
+
+# A suggestion is checked when it is opened or edited, and a comment says what
+# was found. The label `approved` turns it into a pull request. Only people who
+# may triage the repository can set a label, so that label is the permission.
+#
+# What the issue says was written by a stranger: it goes through a file, and
+# never into a command. The token is given only to the steps that write to
+# GitHub, so the steps that read the stranger's text and the internet have none.
+# Actions are pinned to a commit, because a tag can be moved.
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: ${{ github.event.action != 'labeled' && contains(github.event.issue.labels.*.name, 'video') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: check-video-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      issues: write
+    env:
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile
+      - name: Look the video and the place up
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          printf '%s' "$BODY" > "$RUNNER_TEMP/issue.md"
+          bun run catalogue:add --check --issue "$RUNNER_TEMP/issue.md" --comment "$RUNNER_TEMP/comment.md" || test -s "$RUNNER_TEMP/comment.md"
+      - name: Create or update the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          marker='<!-- mapagaio-add-video -->'
+          ids=$(gh api --paginate "repos/$REPO/issues/$ISSUE/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          id=${ids%%$'\n'*}
+          if [ -n "$id" ]; then
+            gh api --silent --method PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md"
+          else
+            gh api --silent --method POST "repos/$REPO/issues/$ISSUE/comments" -F body=@"$RUNNER_TEMP/comment.md"
+          fi
+
+  add:
+    if: ${{ github.event.action == 'labeled' && github.event.label.name == 'approved' && contains(github.event.issue.labels.*.name, 'video') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: add-video-${{ github.event.issue.number }}
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      ISSUE: ${{ github.event.issue.number }}
+      BRANCH: video/issue-${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile
+      - name: Write the entry
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          printf '%s' "$BODY" > "$RUNNER_TEMP/issue.md"
+          bun run catalogue:add --issue "$RUNNER_TEMP/issue.md" --comment "$RUNNER_TEMP/comment.md"
+      - run: bun run test tests/domain/videos
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --create "$BRANCH"
+          git add src/modules/videos/server/repositories/videos.json docs/catalogue-report.md
+          git commit --message "feat: add the video of issue #$ISSUE"
+          git push --force origin "$BRANCH"
+          printf '\nCloses #%s\n' "$ISSUE" >> "$RUNNER_TEMP/comment.md"
+          pr=$(gh pr list --head "$BRANCH" --json number --jq '.[].number')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file "$RUNNER_TEMP/comment.md"
+          else
+            gh pr create --head "$BRANCH" --title "feat: add the video of issue #$ISSUE" --body-file "$RUNNER_TEMP/comment.md"
+          fi

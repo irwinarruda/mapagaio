@@ -1,0 +1,39 @@
+version: 2
+updates:
+  # A package that gets hijacked is usually caught within days, so both wait a
+  # week. GitHub's security updates skip the wait.
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+    # jsdom 31.1.0 and later call undici's decompress interceptor. Bun replaces
+    # undici with its own copy, which has it only since Bun 1.5.0. Remove this
+    # once every Bun that runs the tests is 1.5.0 or newer.
+    ignore:
+      - dependency-name: jsdom
+        versions: [">=31.1.0"]
+    groups:
+      bun-dependencies:
+        patterns:
+          - "*"
+
+  # The workflows pin each action to a commit. This proposes the next one.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"
