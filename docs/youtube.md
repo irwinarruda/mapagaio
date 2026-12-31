@@ -2,7 +2,7 @@
 
 ## How the video plays
 
-The round is YouTube's own embedded player, on `youtube-nocookie.com`, stretched over the whole screen. It starts muted, because browsers let a muted video play without a click, and the sound comes on a moment later if the player wants it. If the browser refuses the sound, which happens after a reload, the video goes on muted and the sound button says so.
+The round is YouTube's own embedded player, on `youtube-nocookie.com`, stretched over the whole screen. It starts muted, because browsers let a muted video play without a click, and the sound comes on a moment later if the player wants it. In the first round it waits for the chime that opens the match. If the browser refuses the sound, which happens after a reload, the video goes on muted and the sound button says so.
 
 The sound button mutes with one press, and opens a slider for the volume when a mouse is over it, when the keyboard reaches it and when a finger taps it. The volume is kept in the browser with the name and the emoji. A slider brought down to nothing mutes, and the button then brings the sound back at 20, or it would come back at the last number the slider went through, which nobody hears. iPhone and iPad do not let a page set the volume, only mute it, so there the slider is not shown and the buttons on the side do it.
 

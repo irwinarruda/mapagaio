@@ -6,16 +6,19 @@ import {
   type VideoPlayer,
 } from "~/modules/rooms/client/app/gateways/IVideoPlayerGateway";
 import { createPlayerService } from "~/modules/rooms/client/app/services/PlayerService";
-import {
-  createVideoService,
-  readHeardVolume,
-} from "~/modules/rooms/client/app/services/VideoService";
+import { createVideoService } from "~/modules/rooms/client/app/services/VideoService";
+import { readHeardVolume } from "~/modules/rooms/client/app/utils/readHeardVolume";
 import {
   DefaultMatchOptions,
   VideoControl,
 } from "~/modules/rooms/domain/match-options";
 import { RoomPhase, VideoStatus } from "~/modules/rooms/domain/room-phase";
-import { createRoomDTO, openRound } from "~/tests/support/client-rooms";
+import {
+  chimeMs,
+  createGameSounds,
+  createRoomDTO,
+  openRound,
+} from "~/tests/support/client-rooms";
 import { createServiceStore } from "~/tests/support/create-service-store";
 
 const host = {} as HTMLElement;
@@ -48,6 +51,8 @@ async function openVideo(
     save: () => {},
   });
   container.register("IVideoPlayerGateway", { open: async () => player });
+  const sounds = createGameSounds();
+  container.register("IGameSoundGateway", sounds);
   const store = createServiceStore(createPlayerService, createVideoService);
   store.setState({
     reportVideo,
@@ -58,7 +63,7 @@ async function openVideo(
     }),
   });
   await store.getState().showVideo(host, "Finding a street…");
-  return { player, reportVideo, store };
+  return { player, reportVideo, sounds, store };
 }
 
 test("the picture stays covered while YouTube shows the title", async () => {
@@ -133,6 +138,26 @@ test("the volume waits for the title, then follows the slider", async () => {
   expect(readHeardVolume(store.getState())).toBe(0);
   store.getState().toggleSound();
   expect(player.unmute).toHaveBeenLastCalledWith(5);
+});
+
+test("the video is heard only after the chime that opens the match", async () => {
+  const { player, store } = await openVideo(Playback.Playing);
+  store.setState({ startChimeEndsAt: Date.now() + chimeMs });
+  vi.advanceTimersByTime(3_500);
+  expect(store.getState().picture).toBe(Picture.Playing);
+  store.getState().changeVolume(40);
+  vi.advanceTimersByTime(500);
+  expect(player.unmute).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(500);
+  expect(player.unmute).toHaveBeenCalledExactlyOnceWith(40);
+});
+
+test("the sound button and the volume are the ones of the game's sounds too", async () => {
+  const { sounds, store } = await openVideo(Playback.Playing);
+  store.getState().changeVolume(40);
+  store.getState().toggleSound();
+  store.getState().toggleSound();
+  expect(sounds.setVolume.mock.calls).toEqual([[40], [0], [40]]);
 });
 
 test("a slider dragged down to nothing comes back loud enough to hear", async () => {

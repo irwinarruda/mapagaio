@@ -35,12 +35,14 @@ export function RoomScreen({ code }: { code: string }) {
   const closeRoom = useApp((state) => state.closeRoom);
   const loadPlayer = useApp((state) => state.loadPlayer);
   const loadCatalogue = useApp((state) => state.loadCatalogue);
+  const loadGameSounds = useApp((state) => state.loadGameSounds);
 
   useEffect(() => {
     for (const screen of Object.values(ScreensPastTheDoor)) {
       if (screen.preload) void screen.preload();
     }
-  }, []);
+    void loadGameSounds();
+  }, [loadGameSounds]);
 
   useEffect(() => {
     loadPlayer();

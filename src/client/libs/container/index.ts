@@ -1,6 +1,7 @@
 import type { IAnalyticsGateway } from "~/client/shared/app/gateways/IAnalyticsGateway";
 import type { IPrefsGateway } from "~/client/shared/app/gateways/IPrefsGateway";
 import type { IShareGateway } from "~/client/shared/app/gateways/IShareGateway";
+import type { IGameSoundGateway } from "~/modules/rooms/client/app/gateways/IGameSoundGateway";
 import type { IPlayerGateway } from "~/modules/rooms/client/app/gateways/IPlayerGateway";
 import type { IRoomStreamGateway } from "~/modules/rooms/client/app/gateways/IRoomStreamGateway";
 import type { ITurnstileGateway } from "~/modules/rooms/client/app/gateways/ITurnstileGateway";
@@ -18,6 +19,7 @@ export type InjectableItems = {
   ITurnstileGateway: ITurnstileGateway;
   IPlayerGateway: IPlayerGateway;
   IVideoPlayerGateway: IVideoPlayerGateway;
+  IGameSoundGateway: IGameSoundGateway;
 };
 
 export function createContainer() {

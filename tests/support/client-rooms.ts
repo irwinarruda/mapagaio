@@ -1,3 +1,4 @@
+import type { IGameSoundGateway } from "~/modules/rooms/client/app/gateways/IGameSoundGateway";
 import type {
   IRoomStreamGateway,
   RoomStreamHandlers,
@@ -60,6 +61,21 @@ export class ManualRoomStream implements IRoomStreamGateway {
       this.isClosed = true;
     };
   }
+}
+
+export const chimeMs = 4_200;
+
+export function createGameSounds() {
+  return {
+    load: vi.fn(async () => {}),
+    unlockOnTap: vi.fn(() => () => {}),
+    setVolume: vi.fn<IGameSoundGateway["setVolume"]>(),
+    playStartChime: vi.fn<IGameSoundGateway["playStartChime"]>(
+      async () => chimeMs,
+    ),
+    playClockTick: vi.fn<IGameSoundGateway["playClockTick"]>(),
+    silence: vi.fn(),
+  } satisfies IGameSoundGateway;
 }
 
 export function createRoomRepository(

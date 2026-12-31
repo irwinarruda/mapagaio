@@ -4,7 +4,7 @@ import { Button } from "~/client/shared/components/ui/button";
 import { cn } from "~/client/shared/components/ui/lib/utils";
 import { useDictionary } from "~/client/shared/hooks/useDictionary";
 import { useApp } from "~/client/shared/stores/app";
-import { readHeardVolume } from "~/modules/rooms/client/app/services/VideoService";
+import { readHeardVolume } from "~/modules/rooms/client/app/utils/readHeardVolume";
 
 const QuietVolume = 50;
 

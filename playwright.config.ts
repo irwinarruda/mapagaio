@@ -15,7 +15,7 @@ const Phone = {
   colorScheme: "dark",
 } as const;
 
-const OnTheMock = /(solo-match|map|layout)\.spec\.ts/;
+const OnTheMock = /(solo-match|game-sounds|map|layout)\.spec\.ts/;
 const Pictures = /pictures\.spec\.ts/;
 
 export default defineConfig({
