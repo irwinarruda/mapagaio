@@ -107,6 +107,18 @@ There is one map for the whole match, always drawn at the size of the screen. Th
 
 The tiles are OpenFreeMap's, which need no key. `public/map/style.json` is a changed copy of its Liberty style, with its own colors, and fewer layers so it draws faster. [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) says who it comes from. The map is light in both modes, as pins read best on it. The library is the largest file of the app, so it is loaded on demand, and the home page loads it while the player types a name.
 
+## The sounds of the game
+
+A chime opens the match and a clock ticks through the last 30 seconds of a round. There is no audio file: `gameSounds.ts` has the notes, and the browser's Web Audio plays them. They are loaded with a room, apart from the page, so an invitation opens no slower.
+
+- **The chime plays once, when round one starts loading** and the player was in the lobby or on the podium. Someone who joins late, reloads or wakes up in the middle hears none. The video's own sound waits for it to end. If the browser takes over a second to wake its audio, there is no chime: a late one would play over the round.
+- **The clock follows the time of the round, not the snapshots.** Each snapshot corrects the clock a little, so a tick placed by the latest one could come twice. The end of the round is worked out once, and every tick counts from it. The ticks get firmer at 10 seconds and at 5, and the last 5 seconds have a quieter one in between.
+- **Each tick is played when it is due,** and one that is a little late is still itself. None waits in the browser, so a confirmed pin, the end of the round or leaving the room stops them at once. A pin that could not be confirmed brings them back.
+- **Leaving a room drops its sounds,** and so does a phone that takes the audio for a call. They are thrown away and not only turned down, or the next sound would bring them back.
+- **One button for all the sound.** The button and the volume of the video are the ones of these sounds too.
+- **A browser gives sound only after a tap,** so any tap or key on any page wakes it up. Who reloads and touches nothing hears nothing, and nothing is saved to be heard late.
+- **The silent switch of an iPhone is respected.** iOS treats Web Audio as ambient sound, which the switch turns off. `navigator.audioSession` could change that, and is left alone on purpose.
+
 ## What is counted
 
 PostHog tells how many people play and what breaks. Each event has one sender, so none is counted twice: the browser reports what a person does, and the server reports what a match does, which a blocker in someone's browser cannot hide.

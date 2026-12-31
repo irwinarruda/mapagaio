@@ -10,6 +10,7 @@ import {
   Playback,
   type VideoPlayer,
 } from "~/modules/rooms/client/app/gateways/IVideoPlayerGateway";
+import { readHeardVolume } from "~/modules/rooms/client/app/utils/readHeardVolume";
 import { VideoControl } from "~/modules/rooms/domain/match-options";
 import { VideoStatus } from "~/modules/rooms/domain/room-phase";
 
@@ -34,8 +35,6 @@ type VideoSession = {
   watched: { playedMs: number; waitedMs: number; isSoundDue: boolean };
   skip?: { target: number; leftMs: number };
 };
-
-type HeardSound = Sound & Pick<VideoService, "isSoundRefused">;
 
 export const SkipSeconds = 5;
 const Speeds: readonly number[] = [1, 1.5, 2, 0.5];
@@ -70,7 +69,7 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
       session.watched = {
         playedMs: 0,
         waitedMs: 0,
-        isSoundDue: !_isVideoSilent(get()),
+        isSoundDue: readHeardVolume(get()) > 0,
       };
       session.skip = undefined;
       set({ picture: Picture.Starting, speed: 1 });
@@ -111,7 +110,10 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
     },
     toggleSound() {
       const { volume } = get();
-      _hear(set, get, session, { isMuted: !_isVideoSilent(get()), volume });
+      _hear(set, get, session, {
+        isMuted: readHeardVolume(get()) > 0,
+        volume,
+      });
     },
     changeVolume(volume) {
       const { volume: current } = get();
@@ -142,10 +144,6 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
     },
   };
 };
-
-export function readHeardVolume(sound: HeardSound) {
-  return _isVideoSilent(sound) ? 0 : sound.volume;
-}
 
 function _fail(set: SetOwn<VideoService>, get: () => AppServices) {
   const { room, reportVideo } = get();
@@ -181,7 +179,8 @@ function _poll(
   if (player.readSeconds() >= round.endSeconds) {
     player.seek(round.startSeconds);
   }
-  if (watched.isSoundDue && watched.playedMs >= TitleMs / 2) {
+  const canBeHeard = watched.playedMs >= TitleMs / 2 && !_isChiming(get());
+  if (watched.isSoundDue && canBeHeard) {
     watched.isSoundDue = false;
     player.unmute(volume);
   }
@@ -274,13 +273,16 @@ function _applySound(
   { player, watched }: VideoSession,
 ) {
   const { volume } = get();
-  const canUnmute = watched.playedMs >= TitleMs;
-  const isSilent = _isVideoSilent(get());
+  const canUnmute = watched.playedMs >= TitleMs && !_isChiming(get());
+  const heard = readHeardVolume(get());
+  const isSilent = heard === 0;
   if (isSilent) player?.mute();
   else if (canUnmute) player?.unmute(volume);
   watched.isSoundDue = !isSilent && !canUnmute;
+  const gameSoundGateway = container.get("IGameSoundGateway");
+  gameSoundGateway.setVolume(heard);
 }
 
-function _isVideoSilent({ isMuted, isSoundRefused }: HeardSound) {
-  return isMuted || isSoundRefused;
+function _isChiming({ startChimeEndsAt }: AppServices) {
+  return Date.now() < startChimeEndsAt;
 }

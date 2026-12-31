@@ -5,11 +5,13 @@ import {
   type ITurnstileGateway,
   TurnstileStatus,
 } from "~/modules/rooms/client/app/gateways/ITurnstileGateway";
+import { createGameSoundService } from "~/modules/rooms/client/app/services/GameSoundService";
 import { createPlayerService } from "~/modules/rooms/client/app/services/PlayerService";
 import { createRoomService } from "~/modules/rooms/client/app/services/RoomService";
 import { RoomPhase } from "~/modules/rooms/domain/room-phase";
 import { TurnstileAction } from "~/shared/contracts/http/turnstile";
 import {
+  createGameSounds,
   createRoomDTO,
   createRoomRepository,
   ManualRoomStream,
@@ -47,7 +49,12 @@ async function openRoom(
     load: () => ({ isMuted: false, volume: 100, soloBest: 0 }),
     save: vi.fn(),
   });
-  const store = createServiceStore(createPlayerService, createRoomService);
+  container.register("IGameSoundGateway", createGameSounds());
+  const store = createServiceStore(
+    createPlayerService,
+    createRoomService,
+    createGameSoundService,
+  );
   await store.getState().enterRoom("ABCDE");
   return { analytics, repository, store, stream, turnstile: gateway };
 }

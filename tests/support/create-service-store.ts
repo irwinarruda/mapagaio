@@ -4,6 +4,7 @@ import { createAnalyticsService } from "~/client/shared/app/services/AnalyticsSe
 import { createPrefsService } from "~/client/shared/app/services/PrefsService";
 import { createShareService } from "~/client/shared/app/services/ShareService";
 import type { AppServices, ServiceCreator } from "~/client/shared/stores/app";
+import { createGameSoundService } from "~/modules/rooms/client/app/services/GameSoundService";
 import { createPlayerService } from "~/modules/rooms/client/app/services/PlayerService";
 import { createRoomService } from "~/modules/rooms/client/app/services/RoomService";
 import { createVideoService } from "~/modules/rooms/client/app/services/VideoService";
@@ -29,5 +30,6 @@ export function createAppStore() {
     createPlayerService,
     createRoomService,
     createVideoService,
+    createGameSoundService,
   );
 }

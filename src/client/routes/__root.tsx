@@ -113,6 +113,7 @@ function RootDocument({ children }: { children: ReactNode }) {
   const hydratePrefs = useApp((state) => state.hydratePrefs);
   const startAnalytics = useApp((state) => state.startAnalytics);
   const viewPage = useApp((state) => state.viewPage);
+  const unlockGameSounds = useApp((state) => state.unlockGameSounds);
   useEffect(
     () => hydratePrefs({ locale, theme }),
     [hydratePrefs, locale, theme],
@@ -124,6 +125,7 @@ function RootDocument({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (openedPath) viewPage();
   }, [viewPage, openedPath]);
+  useEffect(unlockGameSounds, [unlockGameSounds]);
 
   return (
     <html

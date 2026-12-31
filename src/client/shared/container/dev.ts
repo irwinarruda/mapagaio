@@ -2,6 +2,7 @@ import { BrowserAnalyticsGateway } from "~/client/shared/app/gateways/BrowserAna
 import { BrowserShareGateway } from "~/client/shared/app/gateways/BrowserShareGateway";
 import { CookiePrefsGateway } from "~/client/shared/app/gateways/CookiePrefsGateway";
 import { container } from "~/client/shared/container";
+import { BrowserGameSoundGateway } from "~/modules/rooms/client/app/gateways/BrowserGameSoundGateway";
 import { StoragePlayerGateway } from "~/modules/rooms/client/app/gateways/StoragePlayerGateway";
 import { TestRoomStreamGateway } from "~/modules/rooms/client/app/gateways/TestRoomStreamGateway";
 import { TestTurnstileGateway } from "~/modules/rooms/client/app/gateways/TestTurnstileGateway";
@@ -22,4 +23,5 @@ export function bootstrapDevContainer() {
     "IVideoPlayerGateway",
     new TestVideoPlayerGateway(import.meta.env.MODE !== "mock"),
   );
+  container.register("IGameSoundGateway", new BrowserGameSoundGateway());
 }

@@ -13,6 +13,10 @@ import {
   type ShareService,
 } from "~/client/shared/app/services/ShareService";
 import {
+  createGameSoundService,
+  type GameSoundService,
+} from "~/modules/rooms/client/app/services/GameSoundService";
+import {
   createPlayerService,
   type PlayerService,
 } from "~/modules/rooms/client/app/services/PlayerService";
@@ -35,7 +39,8 @@ export type AppServices = AnalyticsService &
   CatalogueService &
   PlayerService &
   RoomService &
-  VideoService;
+  VideoService &
+  GameSoundService;
 
 type OwnFields<Service> = Partial<Service> & {
   [Field in Exclude<keyof AppServices, keyof Service>]?: never;
@@ -57,5 +62,6 @@ export const useApp = create<AppServices>()((set, get) =>
     createPlayerService(set, get),
     createRoomService(set, get),
     createVideoService(set, get),
+    createGameSoundService(set, get),
   ),
 );

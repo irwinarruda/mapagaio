@@ -3,6 +3,7 @@ import { BrowserAnalyticsGateway } from "~/client/shared/app/gateways/BrowserAna
 import { BrowserShareGateway } from "~/client/shared/app/gateways/BrowserShareGateway";
 import { CookiePrefsGateway } from "~/client/shared/app/gateways/CookiePrefsGateway";
 import { container } from "~/client/shared/container";
+import { BrowserGameSoundGateway } from "~/modules/rooms/client/app/gateways/BrowserGameSoundGateway";
 import { BrowserRoomStreamGateway } from "~/modules/rooms/client/app/gateways/BrowserRoomStreamGateway";
 import { BrowserTurnstileGateway } from "~/modules/rooms/client/app/gateways/BrowserTurnstileGateway";
 import { StoragePlayerGateway } from "~/modules/rooms/client/app/gateways/StoragePlayerGateway";
@@ -24,4 +25,5 @@ export function bootstrapAppContainer() {
   container.register("ITurnstileGateway", new BrowserTurnstileGateway());
   container.register("IPlayerGateway", new StoragePlayerGateway());
   container.register("IVideoPlayerGateway", new YouTubeVideoPlayerGateway());
+  container.register("IGameSoundGateway", new BrowserGameSoundGateway());
 }

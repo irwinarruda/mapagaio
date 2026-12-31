@@ -176,7 +176,7 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
       const entry = connection.entries;
       clearTimeout(connection.retry);
       if (!_isStillIn(get, code)) {
-        _emptyTheRoom(set, connection, { seat: Seat.Unknown });
+        _emptyTheRoom(set, get, connection, { seat: Seat.Unknown });
       }
       try {
         const roomRepository = container.get("IRoomRepository");
@@ -194,11 +194,14 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
           _openStream(set, get, connection, code);
           return;
         }
-        _emptyTheRoom(set, connection, { roomPreview, seat: Seat.Outside });
+        _emptyTheRoom(set, get, connection, {
+          roomPreview,
+          seat: Seat.Outside,
+        });
       } catch (error) {
         if (entry !== connection.entries) return;
         if (_isRefusal(error)) {
-          _emptyTheRoom(set, connection, { seat: Seat.Missing });
+          _emptyTheRoom(set, get, connection, { seat: Seat.Missing });
           return;
         }
         _retryLater(set, get, connection, code);
@@ -252,7 +255,7 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
     closeRoom() {
       connection.openCode = undefined;
       connection.entries += 1;
-      _emptyTheRoom(set, connection, { seat: Seat.Unknown });
+      _emptyTheRoom(set, get, connection, { seat: Seat.Unknown });
     },
     async leaveRoom() {
       const { room, closeRoom } = get();
@@ -381,9 +384,12 @@ function _stopStream(connection: RoomConnection) {
 
 function _emptyTheRoom(
   set: SetOwn<RoomService>,
+  get: () => AppServices,
   connection: RoomConnection,
   change: Pick<RoomService, "seat" | "roomPreview">,
 ) {
+  const { silenceGame } = get();
+  silenceGame();
   _stopStream(connection);
   clearTimeout(connection.pinRetry);
   connection.savedOptions = undefined;
@@ -442,7 +448,8 @@ function _receiveRoom(
   connection: RoomConnection,
   room: RoomDTO,
 ) {
-  const { guess, isMapOpen, isChatOpen, room: before, rememberRoom } = get();
+  const { guess, isMapOpen, isChatOpen, room: before } = get();
+  const { rememberRoom, followMatch } = get();
   const { round } = room;
   const mine = round?.myGuess;
   let nextGuess = guess?.roundId === round?.id ? guess : undefined;
@@ -462,6 +469,7 @@ function _receiveRoom(
     isConnectionLost: false,
     clockOffsetMs: room.serverNow - Date.now(),
   });
+  followMatch(before?.phase);
 }
 
 async function _requestTurnstile(action: TurnstileAction) {
