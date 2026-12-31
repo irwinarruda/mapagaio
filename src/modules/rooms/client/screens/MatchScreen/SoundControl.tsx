@@ -1,17 +1,24 @@
 import { Volume1, Volume2, VolumeX } from "lucide-react";
-import { type PointerEvent, type TouchEvent, useEffect, useRef } from "react";
+import {
+  type TouchEvent as FingerEvent,
+  type PointerEvent,
+  useEffect,
+  useRef,
+} from "react";
 import { Button } from "~/client/shared/components/ui/button";
 import { cn } from "~/client/shared/components/ui/lib/utils";
 import { useDictionary } from "~/client/shared/hooks/useDictionary";
 import { useApp } from "~/client/shared/stores/app";
+import { createTapReader } from "~/modules/rooms/client/app/utils/createTapReader";
 import { readHeardVolume } from "~/modules/rooms/client/app/utils/readHeardVolume";
-import { Taps } from "~/modules/rooms/client/app/utils/taps";
 
 const QuietVolume = 50;
+const Gestures = ["touchstart", "touchend", "click", "keydown"] as const;
 
 export function SoundControl({ className }: { className: string }) {
   const { match: t } = useDictionary();
   const control = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const heard = useApp(readHeardVolume);
   const chosen = useApp(({ isMuted, volume }) => (isMuted ? 0 : volume));
   const isVolumeOpen = useApp((state) => state.isVolumeOpen);
@@ -21,22 +28,24 @@ export function SoundControl({ className }: { className: string }) {
   const closeVolume = useApp((state) => state.closeVolume);
   const retrySound = useApp((state) => state.retrySound);
 
-  function touchButton(event: TouchEvent) {
-    if (isVolumeOpen) return;
+  function touchButton(event: FingerEvent) {
+    if (isVolumeOpen || !isTouchInside(event)) return;
     event.preventDefault();
     openVolume();
   }
 
   useEffect(() => {
-    function tapElsewhere({ target }: Event) {
-      if (control.current?.contains(target as Node)) return;
-      closeVolume();
-      retrySound();
+    const isTap = createTapReader();
+    function hearGesture(event: MouseEvent | TouchEvent | KeyboardEvent) {
+      const target = event.target as Node;
+      const canRetry = isTap(event) && !button.current?.contains(target);
+      if (!control.current?.contains(target)) closeVolume();
+      if (canRetry) retrySound();
     }
     const listening = new AbortController();
     const { signal } = listening;
-    for (const tap of Taps) {
-      window.addEventListener(tap, tapElsewhere, { capture: true, signal });
+    for (const gesture of Gestures) {
+      window.addEventListener(gesture, hearGesture, { capture: true, signal });
     }
     return () => {
       listening.abort();
@@ -52,6 +61,7 @@ export function SoundControl({ className }: { className: string }) {
         onClick={toggleSound}
         onPointerUp={giveKeysBack}
         onTouchEnd={touchButton}
+        ref={button}
         size="icon"
         variant="ghost"
       >
@@ -59,7 +69,7 @@ export function SoundControl({ className }: { className: string }) {
       </Button>
       <div
         className={cn(
-          "pointer-events-none absolute top-full right-0 pt-1.5 opacity-0 transition-opacity",
+          "pointer-events-none absolute top-full right-0 z-10 pt-1.5 opacity-0 transition-opacity",
           "group-hover/sound:pointer-events-auto group-hover/sound:opacity-100",
           "group-has-focus-visible/sound:pointer-events-auto group-has-focus-visible/sound:opacity-100",
           isVolumeOpen && "pointer-events-auto opacity-100",
@@ -75,9 +85,7 @@ export function SoundControl({ className }: { className: string }) {
               min={0}
               onChange={(event) => changeVolume(event.target.valueAsNumber)}
               onPointerUp={giveKeysBack}
-              onTouchEnd={(event) =>
-                changeVolume(event.currentTarget.valueAsNumber)
-              }
+              onTouchEnd={retrySound}
               type="range"
               value={chosen}
             />
@@ -101,6 +109,13 @@ function SoundIcon({ heard }: { heard: number }) {
   if (heard === 0) return <VolumeX />;
 
   return heard < QuietVolume ? <Volume1 /> : <Volume2 />;
+}
+
+function isTouchInside({ changedTouches, currentTarget }: FingerEvent) {
+  const finger = changedTouches[0];
+  if (!finger) return false;
+  const under = document.elementFromPoint(finger.clientX, finger.clientY);
+  return currentTarget.contains(under);
 }
 
 function giveKeysBack({
