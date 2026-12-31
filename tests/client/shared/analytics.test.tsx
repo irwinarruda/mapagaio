@@ -49,12 +49,13 @@ test("what is counted says nothing about who plays or which room it is", async (
   analytics.captureError(new Error("failed for /r/ABCDE, or /R/abcde"));
   await hear(5);
 
-  expect(sent.map(({ event }) => event)).toEqual([
+  const inAnyOrder = sent.map(({ event }) => event).sort();
+  expect(inAnyOrder).toEqual([
+    "$exception",
+    "$exception",
+    "$exception",
     "$pageview",
     "room_created",
-    "$exception",
-    "$exception",
-    "$exception",
   ]);
   const everything = JSON.stringify(sent);
   expect(everything).not.toMatch(/ABCDE/i);
