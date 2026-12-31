@@ -126,6 +126,8 @@ PostHog tells how many people play and what breaks. Each event has one sender, s
 
 **The library never delays a page.** It is loaded after the page is drawn, and only when the server has a token. It is PostHog's slim build with error tracking added, which downloads no other script.
 
+**Cloudflare Web Analytics counts visits too,** outside this code: Cloudflare adds its script to each page on the way out, and the script reports to `/cdn-cgi/rum` on the game's own address. Its address has a version after `beacon.min.js/`, so the content security policy allows that folder, with the slash at the end: without it, only the bare address would match and the script would be blocked. Nothing here can clean what it sends, and that includes the code of a room, so the privacy page says so.
+
 ## Where this differs from The Chatbot
 
 - **No database and no `config`.** Rooms are in memory and there is nothing to configure.

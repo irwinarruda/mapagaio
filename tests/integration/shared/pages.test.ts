@@ -51,7 +51,7 @@ test("a page that came over HTTPS asks the browser to stay on it, and talks to n
     "connect-src 'self' https://tiles.openfreemap.org https://us.i.posthog.com;",
   );
   expect(secure.headers.get("content-security-policy")).toContain(
-    "script-src 'self' 'unsafe-inline' https://www.youtube.com https://challenges.cloudflare.com;",
+    "script-src 'self' 'unsafe-inline' https://www.youtube.com https://challenges.cloudflare.com https://static.cloudflareinsights.com/beacon.min.js/;",
   );
   expect(secure.headers.get("content-security-policy")).toContain(
     "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com;",

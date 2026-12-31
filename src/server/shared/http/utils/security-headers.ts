@@ -14,7 +14,7 @@ export const ContentSecurityPolicy = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.youtube.com https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' https://www.youtube.com https://challenges.cloudflare.com https://static.cloudflareinsights.com/beacon.min.js/",
   "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://tiles.openfreemap.org",
