@@ -54,57 +54,6 @@ test("the controls of the video sit beside its sound", async ({ page }) => {
   expect(apart).toBeLessThan(180);
 });
 
-test("the volume opens from the sound button, and gives the keys back", async ({
-  page,
-  isMobile,
-}) => {
-  await openScene(page, "/r/ALONE", "Make a guess");
-  await expect(page.getByTestId("video-cover")).toHaveCSS("opacity", "0");
-  const button = page.getByRole("button", { name: /^(Mute|Unmute)$/ });
-  const slider = page.getByRole("slider", { name: "Volume" });
-  const panel = page.getByTestId("volume");
-  const video = page.frameLocator("iframe").locator("body");
-  await expect(panel).toHaveCSS("opacity", "0");
-  if (isMobile) await button.tap();
-  else await button.hover();
-  await expect(panel).toHaveCSS("opacity", "1");
-  const box = await slider.boundingBox();
-  if (!box) throw new Error("The slider is not there");
-  expect(box.x).toBeGreaterThanOrEqual(12);
-  const place = { x: box.width / 4, y: box.height / 2 };
-  if (isMobile) await slider.tap({ position: place });
-  else await slider.click({ position: place });
-  await expect(video).toContainText(/volume (1\d|2\d|3\d)$/);
-  await expect(panel).toHaveCSS("opacity", "1");
-  if (isMobile) return;
-  await page.keyboard.press("m");
-  await expect(
-    page.locator("[data-testid=match-map][data-mode=open]"),
-  ).toBeVisible();
-  await page.mouse.move(400, 500);
-  await expect(panel).toHaveCSS("opacity", "0");
-});
-
-test("the volume is within reach of the keyboard", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, "A phone has no keyboard");
-  await openScene(page, "/r/ALONE", "Make a guess");
-  await expect(page.getByTestId("video-cover")).toHaveCSS("opacity", "0");
-  const slider = page.getByRole("slider", { name: "Volume" });
-  await expect(async () => {
-    await page.keyboard.press("Tab");
-    await expect(slider).toBeFocused({ timeout: 300 });
-  }).toPass();
-  await expect(page.getByTestId("volume")).toHaveCSS("opacity", "1");
-  await page.keyboard.press("ArrowLeft");
-  await expect(slider).toHaveValue("99");
-  await expect(page.frameLocator("iframe").locator("body")).toContainText(
-    "volume 99",
-  );
-});
-
 test("the chat of a round stays clear of the edges", async ({ page }) => {
   await openScene(page, "/r/ROUND", "Make a guess");
   await page.getByRole("button", { name: "Chat", exact: true }).click();

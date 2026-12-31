@@ -156,6 +156,7 @@
     "mute": "Mute",
     "unmute": "Unmute",
     "volume": "Volume",
+    "volumeOnApple": "On iPhone and iPad, the side buttons set the video's volume.",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "guessed": "{count} of {total} guessed",
