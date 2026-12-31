@@ -1,0 +1,22 @@
+language js
+
+or {
+  `get().$field` as $read where {
+    register_diagnostic(span=$read, message="Take it out first, as in const { room } = get(). Read again the same way after an await.")
+  },
+  `container.get($port).$member` as $call where {
+    register_diagnostic(span=$call, message="Name the port first, as in const roomRepository = container.get('IRoomRepository').")
+  },
+  or {
+    `set({ $fields })`,
+    `set(($_) => ({ $fields }))`
+  } as $call where {
+    $fields <: contains bubble JsPropertyObjectMember(name=$name, value=`true`) where {
+      $name <: r"is(?:[A-Z][A-Za-z]*ing(?:[A-Z].*)?|.*(?:Loading|Busy))"
+    },
+    not $call <: within JsTryFinallyStatement(body=$body) where {
+      $call <: within $body
+    },
+    register_diagnostic(span=$call, message="Set it inside a try whose finally clears it, or a failure leaves it on.")
+  }
+}

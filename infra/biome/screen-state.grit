@@ -1,0 +1,18 @@
+language js
+
+// What a player decides outlives the component that asks for it, so a test can
+// play the whole game without a screen. components/ and hooks/ may keep what
+// only the widget cares about: a menu that is open, the size of a box.
+or {
+  JsShorthandNamedImportSpecifier() as $state where {
+    $filename <: r".*/screens/.*",
+    $state <: r"use(?:State|Reducer)",
+    $message = "A screen keeps no state of its own: put it in a service and read it with useApp. A widget's own state belongs in components/ or a hook."
+  },
+  or {
+    `navigator.clipboard`,
+    `navigator.share`
+  } as $state where {
+    $message = "Sharing and copying go through ShareService."
+  }
+} where { register_diagnostic(span=$state, message=$message) }

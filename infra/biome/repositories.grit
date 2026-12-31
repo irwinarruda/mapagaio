@@ -1,0 +1,5 @@
+language js
+
+JsExtendsClause() as $base where {
+  register_diagnostic(span=$base, message="A repository has no base class; it owns what it keeps.")
+}

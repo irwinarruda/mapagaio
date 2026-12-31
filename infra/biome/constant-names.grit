@@ -1,0 +1,48 @@
+language js
+
+or {
+  JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=$value)) as $constant where {
+    $value <: or {
+      JsStringLiteralExpression(),
+      JsNumberLiteralExpression(),
+      JsRegexLiteralExpression(),
+      JsObjectExpression(),
+      JsArrayExpression(),
+      TsAsExpression(expression=$fixed) where {
+        not $fixed <: JsCallExpression()
+      },
+      TsSatisfiesExpression(),
+      JsNewExpression(callee=$table, arguments=$entries) where {
+        $table <: r"Map|Set",
+        not $entries <: r"\(\s*\)"
+      },
+      r"(?s)(?:z\s*\.|Array\.from\().*",
+      r"[-\d_.\s*/+()]+"
+    },
+    not $value <: r"(?s)\[\s*\]|\{\s*\}|\[\s*\.\.\..*",
+    not {
+      $filename <: r".*/infra/scripts/.*",
+      $value <: contains JsCallExpression()
+    },
+    $name <: r"[a-z].*",
+    $constant <: within JsVariableDeclaration() as $declaration where {
+      $declaration <: r"(?s)const .*"
+    },
+    not $constant <: within or {
+      JsFunctionBody(),
+      JsArrowFunctionExpression(),
+      JsBlockStatement()
+    },
+    register_diagnostic(span=$name, message="A constant of the module is in PascalCase.")
+  },
+  `const $set = $members as const` where {
+    $program <: contains bubble($set) TsTypeAliasDeclaration(binding_identifier=$type, ty=$value) where {
+      $type <: $set,
+      $value <: r"ValueOf<.*"
+    },
+    $members <: contains bubble JsPropertyObjectMember(name=$name) where {
+      $name <: r"[a-z].*",
+      register_diagnostic(span=$name, message="A member of a closed set is in PascalCase.")
+    }
+  }
+}

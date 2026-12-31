@@ -1,0 +1,14 @@
+language js
+
+or {
+  or {
+    `Date.now`,
+    `new Date()`,
+    `Math.random`
+  } as $source where {
+    $message = "No clock and no chance of its own here. A rule takes the time or the draw as an argument; the server gets them in a constructor, so a test controls them."
+  },
+  JsThrowStatement(argument=`new Error($...)`) as $source where {
+    $message = "Fail with a ValidationException or an AppError, so the caller knows what broke."
+  }
+} where { register_diagnostic(span=$source, message=$message) }

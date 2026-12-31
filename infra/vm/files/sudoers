@@ -1,0 +1,5 @@
+Cmnd_Alias MAPAGAIO_DEPLOY = /usr/bin/docker compose pull, \
+    /usr/bin/docker compose up --detach --wait, \
+    /usr/bin/docker image prune --force
+
+deploy ALL=(root) CWD=/opt/mapagaio NOPASSWD: MAPAGAIO_DEPLOY

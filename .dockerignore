@@ -1,0 +1,12 @@
+.git
+.github
+.output
+.tanstack
+.env*
+Dockerfile
+docs
+infra
+node_modules
+quality-report
+test-results
+tests

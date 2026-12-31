@@ -1,0 +1,11 @@
+language js
+
+JsObjectExpression() as $object where {
+  $object <: r"(?s).*,\n[ \t]*\n.*",
+  not $object <: contains or {
+    JsTemplateExpression(),
+    JsFunctionBody(),
+    JsArrayExpression()
+  } as $inner where { $inner <: r"(?s).*,\n[ \t]*\n.*" },
+  register_diagnostic(span=$object, message="Leave no empty line between the members of an object.")
+}

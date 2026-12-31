@@ -1,0 +1,499 @@
+@import "tailwindcss" source("../../..");
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./theme.css";
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: block;
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Chakra Petch";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("/fonts/chakra-petch-600-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Colors come from theme.css, copied from the Folha theme; never edit them here. */
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Chakra Petch", "IBM Plex Sans", system-ui, sans-serif;
+
+  --text-title: 1.625rem;
+  --text-title--line-height: 2rem;
+  --text-title-sm: 1.375rem;
+  --text-title-sm--line-height: 1.75rem;
+
+  /* Behind dialogs and over video, dark in both modes */
+  --color-scrim: #0b0c0a;
+  --color-on-scrim: #ffffff;
+
+  /* Pins on the map: mine, the real place, the other players. A theme without one of these scales maps it here. */
+  --color-pin-mine: var(--color-primary-hover);
+  --color-pin-place: var(--color-jade-9);
+  --color-pin-1: var(--color-lavender-9);
+  --color-pin-2: var(--color-rose-9);
+  --color-pin-3: var(--color-sky-9);
+  --color-pin-4: var(--color-red-9);
+
+  --ease-map: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-pin-drop: pin-drop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes pin-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-1.5rem) scale(0.9);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+}
+
+/* Outside the layers, because a utility or a component would win over it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-delay: 0s;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-delay: 0s;
+    transition-duration: 0.01ms;
+  }
+}
+
+@utility pt-safe {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+@utility pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* The logo has one file for each mode. */
+@utility theme-light-only {
+  @variant dark {
+    display: none;
+  }
+}
+
+@utility theme-dark-only {
+  display: none;
+  @variant dark {
+    display: block;
+  }
+}
+
+/* A light passes over the mark while something loads. The drawing keeps its colors. */
+@utility logo-shimmer {
+  @media (prefers-reduced-motion: no-preference) {
+    mask-image: linear-gradient(
+      105deg,
+      rgb(0 0 0 / 0.3) 40%,
+      black 50%,
+      rgb(0 0 0 / 0.3) 60%
+    );
+    mask-size: 300% 100%;
+    animation: logo-shimmer 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes logo-shimmer {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+
+/*
+ * Apple's emoji are only centered in their own width above some 24px, so they are
+ * drawn at twice the size and scaled down.
+ */
+@utility avatar {
+  display: inline-grid;
+  grid-template: 100% / 100%;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.25em;
+  height: 1.25em;
+  line-height: 1;
+  vertical-align: middle;
+
+  & > span {
+    font-size: 2em;
+    line-height: 1;
+    white-space: nowrap;
+    scale: 0.5;
+  }
+}
+
+/*
+ * The YouTube frame covers its container and hangs 60px above it: that strip is
+ * where YouTube writes the video's title.
+ */
+@utility video-frame {
+  --title-strip: 60px;
+  --frame-width: max(
+    calc(100cqw + var(--title-strip) * 16 / 9),
+    calc((100cqh + var(--title-strip)) * 16 / 9)
+  );
+  position: absolute;
+  top: min(
+    calc(var(--title-strip) * -1),
+    calc((100cqh - var(--frame-width) * 9 / 16) / 2)
+  );
+  left: calc((100cqw - var(--frame-width)) / 2);
+  width: var(--frame-width);
+  height: calc(var(--frame-width) * 9 / 16);
+  /* A phone that turns keeps the pan, and what is left to look at changes. */
+  transform: translateX(
+    clamp(
+      (100cqw - var(--frame-width)) /
+      2,
+      var(--pan, 0px),
+      (var(--frame-width) - 100cqw) /
+      2
+    )
+  );
+
+  & > iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+}
+
+/*
+ * The map over the video. It always has the size of the screen; the modes only
+ * change what is clipped and how it is scaled, which the compositor animates
+ * without drawing the map again. MatchMap.tsx measures the small version.
+ */
+@layer components {
+  .map-frame {
+    --gap: 0.75rem;
+    --top: calc(env(safe-area-inset-top) + 4.25rem);
+    --side: 0px;
+    --bottom: 0px;
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    transform-origin: bottom right;
+    transition:
+      transform 0.36s var(--ease-map),
+      clip-path 0.36s var(--ease-map);
+
+    @media (width >= 48rem) {
+      --gap: 1rem;
+      --top: 5rem;
+      --side: 1.5rem;
+      --bottom: 1.5rem;
+    }
+  }
+
+  .map-frame[data-mode="open"] {
+    clip-path: inset(
+      var(--top) var(--side) var(--bottom) var(--side) round 1rem
+    );
+  }
+
+  .map-frame[data-mode="reveal"] {
+    --top: calc(env(safe-area-inset-top) + 4.25rem);
+    --bottom: 0px;
+    --side: 0px;
+    clip-path: inset(0 0 0 0 round 0px);
+  }
+
+  .map-frame[data-mode="small"] {
+    clip-path: inset(
+      var(--small-clip) 0 var(--small-clip) 0 round
+        calc(0.75rem / var(--small-scale))
+    );
+    transform: translate(
+        calc(var(--gap) * -1),
+        calc(var(--small-drop) - var(--actions-height) - var(--gap) * 1.5)
+      )
+      scale(var(--small-scale));
+  }
+
+  .map-frame,
+  .guess-actions,
+  .small-map-button {
+    --actions-height: calc(3.25rem + env(safe-area-inset-bottom));
+  }
+
+  /* Pins keep a readable size when the whole map shrinks. */
+  .map-frame .map-pin {
+    transform-origin: bottom center;
+    transition: scale 0.36s var(--ease-map);
+  }
+
+  .map-frame[data-mode="small"] .map-pin {
+    scale: calc(0.62 / var(--small-scale));
+  }
+
+  /* The map's own credit shrinks with it, so the small map shows one that does not. */
+  .map-frame .map-credit {
+    position: absolute;
+    bottom: var(--small-clip);
+    left: 0;
+    padding: 0.125rem 0.375rem;
+    font-size: 0.625rem;
+    line-height: 1.4;
+    color: var(--color-scrim);
+    pointer-events: none;
+    background: color-mix(in srgb, var(--color-on-scrim) 75%, transparent);
+    border-top-right-radius: 0.375rem;
+    opacity: 0;
+    transform-origin: bottom left;
+    scale: calc(1 / var(--small-scale));
+  }
+
+  .map-frame[data-mode="small"] .map-credit {
+    opacity: 1;
+    transition: opacity 0.2s 0.36s;
+  }
+
+  .map-frame[data-mode="small"] .maplibregl-ctrl-attrib {
+    visibility: hidden;
+  }
+
+  .map-frame .map-corner {
+    top: calc(var(--top) + 0.75rem);
+    right: calc(var(--side) + 0.75rem);
+  }
+
+  .map-frame .map-zoom {
+    right: calc(var(--side) + 0.75rem);
+    bottom: calc(var(--bottom) + 7rem);
+  }
+
+  .map-frame[data-mode="reveal"] .map-zoom {
+    top: calc(var(--top) + 0.75rem);
+    bottom: auto;
+  }
+
+  .small-map-button {
+    position: absolute;
+    right: 0.75rem;
+    bottom: calc(var(--actions-height) + 1.125rem);
+    z-index: 20;
+    width: 9.25rem;
+    height: 7rem;
+    cursor: pointer;
+    border-radius: 0.75rem;
+    box-shadow:
+      0 0 0 3px var(--color-on-scrim),
+      0 8px 24px rgb(0 0 0 / 0.35);
+
+    @media (width >= 48rem) {
+      right: 1rem;
+      bottom: calc(var(--actions-height) + 1.5rem);
+      width: 20rem;
+      height: 12.25rem;
+    }
+  }
+
+  .guess-actions {
+    position: absolute;
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    z-index: 20;
+    display: flex;
+    width: 13rem;
+    justify-content: center;
+
+    @media (width >= 48rem) {
+      right: 1rem;
+      bottom: 1rem;
+      width: 20rem;
+    }
+  }
+
+  .guess-actions[data-open="true"] {
+    right: 50%;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    width: min(22rem, 100vw - 2rem);
+    transform: translateX(50%);
+
+    @media (width >= 48rem) {
+      bottom: 2.75rem;
+    }
+  }
+}
+
+/*
+ * On a phone the start button stays in reach, over the options still to be
+ * scrolled to. What fades behind it is what says there are more.
+ */
+@utility lobby-start {
+  @media (width < 64rem) {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+
+    &::before {
+      position: absolute;
+      inset: auto 0 100%;
+      height: 3rem;
+      background: linear-gradient(to top, var(--color-surface), transparent);
+      content: "";
+      pointer-events: none;
+    }
+  }
+}
+
+/* The podium fills from the third place to the first, and then the crown lands. */
+@layer components {
+  .podium-block {
+    animation: podium-rise 0.5s var(--ease-map) var(--delay) both;
+  }
+
+  .podium-pin {
+    animation: podium-land 0.45s var(--ease-map) calc(var(--delay) + 0.3s) both;
+  }
+
+  .podium-crown {
+    animation: podium-land 0.5s var(--ease-map) calc(var(--delay) + 0.65s) both;
+  }
+
+  .confetti {
+    position: absolute;
+    top: -1.5rem;
+    left: var(--left);
+    width: 0.5rem;
+    height: 0.75rem;
+    animation: confetti var(--duration) linear var(--delay) both;
+  }
+}
+
+@keyframes podium-rise {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes podium-land {
+  from {
+    opacity: 0;
+    transform: translateY(-3rem);
+  }
+}
+
+@keyframes confetti {
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), 105vh) rotate(var(--turn));
+  }
+}
+
+@utility animate-grow {
+  animation: grow 0.8s var(--ease-map) both;
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* The map is light in both modes, and so is the strip that credits it. */
+.maplibregl-ctrl-attrib {
+  color: var(--color-scrim);
+}
+
+/* Outside the layers, because MapLibre's own stylesheet has none and would win. */
+.maplibregl-map {
+  font-family: var(--font-sans);
+}
+
+.map-frame .maplibregl-ctrl-bottom-left {
+  bottom: var(--bottom);
+  left: var(--side);
+}
+
+@media (width < 48rem) {
+  .map-frame[data-mode="reveal"] .maplibregl-ctrl-bottom-left {
+    top: calc(var(--top) + 0.25rem);
+    bottom: auto;
+    left: 0.75rem;
+    overflow: hidden;
+    border-radius: 0.375rem;
+  }
+}

@@ -1,0 +1,5 @@
+language js
+
+`import.meta.env` as $env where {
+  register_diagnostic(span=$env, message="The app has no environment settings. Give the value to src/server/production.ts and pass it on from there.")
+}

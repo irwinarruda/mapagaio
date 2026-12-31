@@ -1,0 +1,27 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	@siteverify {
+		method POST
+		path /turnstile/v0/siteverify
+	}
+	handle @siteverify {
+		reverse_proxy https://challenges.cloudflare.com {
+			header_up Host challenges.cloudflare.com
+		}
+	}
+	@posthog {
+		method POST
+		path /i/v1/analytics/events
+	}
+	handle @posthog {
+		reverse_proxy https://us.i.posthog.com {
+			header_up Host us.i.posthog.com
+		}
+	}
+	respond 404
+}
