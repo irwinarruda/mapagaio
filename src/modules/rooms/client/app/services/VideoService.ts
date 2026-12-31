@@ -35,6 +35,7 @@ type VideoSession = {
   player?: VideoPlayer;
   openings: number;
   soundRetries: number;
+  resumingMs: number;
   timer?: ReturnType<typeof setInterval>;
   safeTitle: string;
   watched: { playedMs: number; waitedMs: number; isSoundDue: boolean };
@@ -44,6 +45,7 @@ type VideoSession = {
 export const SkipSeconds = 5;
 const Speeds: readonly number[] = [1, 1.5, 2, 0.5];
 const MaxSoundRetries = 3;
+const ResumeMs = 1_000;
 const VolumeAfterSilence = 20;
 const PollMs = 250;
 const SkipGraceMs = 2_000;
@@ -56,6 +58,7 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
   const session: VideoSession = {
     openings: 0,
     soundRetries: 0,
+    resumingMs: 0,
     safeTitle: "",
     watched: { playedMs: 0, waitedMs: 0, isSoundDue: false },
   };
@@ -74,14 +77,16 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
       }
       session.safeTitle = title;
       session.timer ??= setInterval(() => _poll(set, get, session), PollMs);
+      session.soundRetries = 0;
+      session.skip = undefined;
+      set({ picture: Picture.Starting, isSoundRefused: false, speed: 1 });
       session.watched = {
         playedMs: 0,
         waitedMs: 0,
         isSoundDue: readHeardVolume(get()) > 0,
       };
-      session.skip = undefined;
-      set({ picture: Picture.Starting, speed: 1 });
       if (session.player) {
+        session.resumingMs = ResumeMs;
         session.player.load(round);
         session.player.setSpeed(1);
         return;
@@ -114,7 +119,7 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
       session.timer = undefined;
       session.player?.close();
       session.player = undefined;
-      session.soundRetries = 0;
+      session.resumingMs = 0;
       set({ picture: Picture.Starting, isSoundRefused: false });
     },
     toggleSound() {
@@ -125,10 +130,12 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
       });
     },
     retrySound() {
-      const { isSoundRefused, isMuted, volume } = get();
-      if (!isSoundRefused || session.soundRetries >= MaxSoundRetries) return;
+      const { isSoundRefused } = get();
+      const canRetry = session.soundRetries < MaxSoundRetries;
+      if (!isSoundRefused || !canRetry || !_canBeHeard(get, session)) return;
       session.soundRetries += 1;
-      _hear(set, get, session, { isMuted, volume });
+      set({ isSoundRefused: false });
+      _applySound(get, session);
     },
     openVolume() {
       const { toggleSound } = get();
@@ -136,7 +143,8 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
       if (readHeardVolume(get()) === 0) toggleSound();
     },
     closeVolume() {
-      set({ isVolumeOpen: false });
+      const { isVolumeOpen } = get();
+      if (isVolumeOpen) set({ isVolumeOpen: false });
     },
     changeVolume(volume) {
       const { volume: current } = get();
@@ -190,11 +198,12 @@ function _poll(
   if (player && _isSkipping(session, player, playback)) return;
   if (!player || playback !== Playback.Playing) {
     _coverAgain(set, get, session);
-    if (player) _resume(set, player, playback, round.startSeconds);
+    if (player) _resume(set, session, playback, round.startSeconds);
     _waitLonger(set, get, session);
     return;
   }
   const { watched } = session;
+  session.resumingMs = 0;
   player.rename(safeTitle);
   if (picture !== Picture.Playing) set({ picture: Picture.Starting });
   watched.playedMs += PollMs;
@@ -244,13 +253,15 @@ function _coverAgain(
 
 function _resume(
   set: SetOwn<VideoService>,
-  player: VideoPlayer,
+  session: VideoSession,
   playback: Playback | undefined,
   startSeconds: number,
 ) {
-  if (playback === Playback.Ended) player.seek(startSeconds);
-  if (playback !== Playback.Paused) return;
-  const isPausedForSound = !player.readMuted();
+  const { player } = session;
+  if (playback === Playback.Ended) player?.seek(startSeconds);
+  if (!player || playback !== Playback.Paused) return;
+  session.resumingMs -= PollMs;
+  const isPausedForSound = session.resumingMs < 0 && !player.readMuted();
   if (isPausedForSound) {
     player.mute();
     set({ isSoundRefused: true });
@@ -297,10 +308,24 @@ function _applySound(get: () => AppServices, session: VideoSession) {
   const heard = readHeardVolume(get());
   const isSilent = heard === 0;
   if (isSilent) player?.mute();
-  else if (canUnmute) player?.unmute(volume);
+  else if (player && canUnmute) {
+    player.unmute(volume);
+    _playAgain(get, session, player);
+  }
   watched.isSoundDue = !isSilent && !canUnmute;
   const gameSoundGateway = container.get("IGameSoundGateway");
   gameSoundGateway.setVolume(heard);
+}
+
+function _playAgain(
+  get: () => AppServices,
+  session: VideoSession,
+  player: VideoPlayer,
+) {
+  const { room } = get();
+  if (!room?.round || player.readPlayback() !== Playback.Paused) return;
+  session.resumingMs = ResumeMs;
+  player.play();
 }
 
 function _canBeHeard(get: () => AppServices, { watched }: VideoSession) {

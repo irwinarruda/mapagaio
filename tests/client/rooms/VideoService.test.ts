@@ -30,6 +30,7 @@ async function openVideo(
   first: Playback,
   controls = DefaultMatchOptions.controls,
 ) {
+  const save = vi.fn();
   const readPlayback = vi.fn(() => first);
   const player = {
     load: vi.fn(),
@@ -48,7 +49,7 @@ async function openVideo(
   const reportVideo = vi.fn(async () => {});
   container.register("IPlayerGateway", {
     load: () => ({ isMuted: false, volume: 100, soloBest: 0 }),
-    save: () => {},
+    save,
   });
   container.register("IVideoPlayerGateway", { open: async () => player });
   const sounds = createGameSounds();
@@ -63,7 +64,7 @@ async function openVideo(
     }),
   });
   await store.getState().showVideo(host, "Finding a street…");
-  return { player, reportVideo, sounds, store };
+  return { player, reportVideo, save, sounds, store };
 }
 
 test("the picture stays covered while YouTube shows the title", async () => {
@@ -162,6 +163,72 @@ test("a browser that keeps refusing is asked three times, then only by the butto
   expect(store.getState().isSoundRefused).toBe(true);
   store.getState().toggleSound();
   expect(player.unmute).toHaveBeenCalledTimes(4);
+});
+
+test("each round asks for the sound again, and has its own three retries", async () => {
+  const { player, refuse, store } = await openRefused();
+  for (let tap = 0; tap < 3; tap += 1) {
+    store.getState().retrySound();
+    refuse();
+  }
+  await store.getState().showVideo(host, "");
+  expect(store.getState().isSoundRefused).toBe(false);
+  player.unmute.mockClear();
+  vi.advanceTimersByTime(1_500);
+  expect(player.unmute).toHaveBeenCalledExactlyOnceWith(100);
+  refuse();
+  store.getState().retrySound();
+  expect(player.unmute).toHaveBeenCalledTimes(2);
+});
+
+test("a tap during the chime uses no retry, and the next one is heard at once", async () => {
+  const { player, store } = await openRefused();
+  player.unmute.mockClear();
+  store.setState({ startChimeEndsAt: Date.now() + chimeMs });
+  for (let tap = 0; tap < 5; tap += 1) store.getState().retrySound();
+  expect(store.getState().isSoundRefused).toBe(true);
+  vi.advanceTimersByTime(chimeMs);
+  expect(player.unmute).not.toHaveBeenCalled();
+  store.getState().retrySound();
+  expect(player.unmute).toHaveBeenCalledOnce();
+});
+
+test("a retry on a video that is still paused plays it, and its delay is no refusal", async () => {
+  const { player, store } = await openRefused();
+  player.readPlayback.mockReturnValue(Playback.Paused);
+  player.readMuted.mockReturnValue(false);
+  player.play.mockClear();
+  player.mute.mockClear();
+  store.getState().retrySound();
+  expect(player.play).toHaveBeenCalledOnce();
+  vi.advanceTimersByTime(1_000);
+  expect(player.mute).not.toHaveBeenCalled();
+  expect(store.getState().isSoundRefused).toBe(false);
+  vi.advanceTimersByTime(250);
+  expect(player.mute).toHaveBeenCalledOnce();
+  expect(store.getState().isSoundRefused).toBe(true);
+});
+
+test("the pause of the reveal is not undone by the sound, nor taken for a refusal", async () => {
+  const { player, store } = await openVideo(Playback.Playing);
+  vi.advanceTimersByTime(3_000);
+  store.setState({ room: createRoomDTO({ phase: RoomPhase.Reveal }) });
+  await store.getState().showVideo(host, "");
+  player.readPlayback.mockReturnValue(Playback.Paused);
+  player.readMuted.mockReturnValue(false);
+  store.getState().changeVolume(40);
+  expect(player.play).not.toHaveBeenCalled();
+  store.setState({ room: createRoomDTO({ round: { ...openRound, id: 9 } }) });
+  await store.getState().showVideo(host, "");
+  vi.advanceTimersByTime(500);
+  expect(store.getState().isSoundRefused).toBe(false);
+  expect(player.mute).not.toHaveBeenCalled();
+});
+
+test("a retry saves nothing, as the player chose nothing", async () => {
+  const { save, store } = await openRefused();
+  store.getState().retrySound();
+  expect(save).not.toHaveBeenCalled();
 });
 
 test("a tap elsewhere leaves a sound that the player muted alone", async () => {

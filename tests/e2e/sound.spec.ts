@@ -3,6 +3,8 @@ import { dropTiles, expect, openScene, test } from "~/tests/support/e2e";
 
 test.beforeEach(({ page }) => dropTiles(page));
 
+type Point = { x: number; y: number };
+
 function findSound(page: Page) {
   return {
     button: page.getByRole("button", { name: /^(Mute|Unmute)$/ }),
@@ -34,6 +36,20 @@ function refuseSoundUntilTap(page: Page) {
       );
     }
   });
+}
+
+async function dragFinger(page: Page, from: Point, to: Point) {
+  const browser = await page.context().newCDPSession(page);
+  for (const [type, touchPoints] of [
+    ["touchStart", [from]],
+    ["touchMove", [to]],
+    ["touchEnd", []],
+  ] as const) {
+    await browser.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: [...touchPoints],
+    });
+  }
 }
 
 test("a mouse finds the volume over the sound button, and gives the keys back", async ({
@@ -154,4 +170,71 @@ test("a finger on the button of a refused sound turns it on and opens the volume
   await button.tap();
   await expect(panel).toHaveCSS("opacity", "1");
   await expect(video).toContainText("volume 100");
+});
+
+test("a finger that drags neither asks for the sound nor presses the button it left", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "A computer has no finger");
+  await refuseSoundUntilTap(page);
+  await openRound(page);
+  const { button, panel, video } = findSound(page);
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeVisible();
+  await dragFinger(page, { x: 195, y: 400 }, { x: 95, y: 400 });
+  const box = await button.boundingBox();
+  if (!box) throw new Error("The button is not there");
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await dragFinger(page, middle, { x: 195, y: 400 });
+  await page.waitForTimeout(500);
+  await expect(video).toContainText("muted");
+  await expect(panel).toHaveCSS("opacity", "0");
+  await page.touchscreen.tap(195, 400);
+  await expect(video).toContainText("volume 100");
+});
+
+test("keys with no power leave a refused sound, and a click on the slider brings it back", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "A phone has no keyboard");
+  await refuseSoundUntilTap(page);
+  await openRound(page);
+  const { button, slider, video } = findSound(page);
+  await expect(page.getByRole("button", { name: "Unmute" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Shift");
+  await page.waitForTimeout(500);
+  await expect(video).toContainText("muted");
+  await button.hover();
+  const box = await slider.boundingBox();
+  if (!box) throw new Error("The slider is not there");
+  await slider.click({ position: { x: box.width - 6, y: box.height / 2 } });
+  await expect(video).toContainText("volume 100");
+});
+
+test("the volume covers the controls of the video on a phone held sideways", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "A computer has room for both");
+  await page.setViewportSize({ width: 667, height: 375 });
+  await openRound(page);
+  const { button, panel } = findSound(page);
+  await button.tap();
+  await expect(panel).toHaveCSS("opacity", "1");
+  const over = await panel.boundingBox();
+  const under = await page
+    .getByRole("button", { name: "Back 5 seconds" })
+    .boundingBox();
+  if (!(over && under)) throw new Error("The controls are not there");
+  const x = under.x + under.width / 2;
+  const y = (under.y + over.y + over.height) / 2;
+  expect(x).toBeGreaterThan(over.x);
+  expect(y).toBeLessThan(over.y + over.height);
+  const isOnTop = await panel.evaluate(
+    (element, at) => element.contains(document.elementFromPoint(at.x, at.y)),
+    { x, y },
+  );
+  expect(isOnTop).toBe(true);
 });
