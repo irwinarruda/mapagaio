@@ -1,11 +1,11 @@
 import type * as GameSounds from "~/modules/rooms/client/app/utils/gameSounds";
+import { Taps } from "~/modules/rooms/client/app/utils/taps";
 import type { IGameSoundGateway } from "./IGameSoundGateway";
 
 const LeadSeconds = 0.02;
 const VolumeSlideSeconds = 0.01;
 const FadeMs = 100;
 const PatienceMs = 1_000;
-const Taps = ["click", "touchend", "keydown"];
 
 export class BrowserGameSoundGateway implements IGameSoundGateway {
   private sounds?: typeof GameSounds;

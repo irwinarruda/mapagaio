@@ -156,6 +156,7 @@
     "mute": "Tirar o som",
     "unmute": "Ligar o som",
     "volume": "Volume",
+    "volumeOnApple": "No iPhone e no iPad, os botões laterais ajustam o volume do vídeo.",
     "zoomIn": "Aproximar",
     "zoomOut": "Afastar",
     "guessed": "{count} de {total} palpitaram",

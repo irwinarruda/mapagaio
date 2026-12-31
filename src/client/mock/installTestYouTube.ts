@@ -54,6 +54,8 @@ export function installTestYouTube() {
 
     unMute() {
       this.isSilent = false;
+      const { userActivation } = navigator as Partial<Navigator>;
+      if (userActivation?.hasBeenActive === false) this.pauseVideo();
     }
 
     setVolume(volume: number) {

@@ -125,6 +125,74 @@ test("a refused sound goes on muted, and the button brings it back", async () =>
   expect(player.unmute).toHaveBeenCalledTimes(2);
 });
 
+async function openRefused() {
+  const video = await openVideo(Playback.Playing);
+  function refuse() {
+    video.player.readPlayback.mockReturnValue(Playback.Paused);
+    video.player.readMuted.mockReturnValue(false);
+    vi.advanceTimersByTime(250);
+    video.player.readPlayback.mockReturnValue(Playback.Playing);
+    video.player.readMuted.mockReturnValue(true);
+  }
+  vi.advanceTimersByTime(1_500);
+  refuse();
+  return { ...video, refuse };
+}
+
+test("a refused sound comes back inside the next tap, even under the cover", async () => {
+  const { player, store } = await openRefused();
+  expect(store.getState().picture).toBe(Picture.Starting);
+  expect(store.getState()).toMatchObject({ isMuted: false, volume: 100 });
+  player.unmute.mockClear();
+  store.getState().retrySound();
+  expect(player.unmute).toHaveBeenCalledExactlyOnceWith(100);
+  expect(store.getState().isSoundRefused).toBe(false);
+  store.getState().retrySound();
+  expect(player.unmute).toHaveBeenCalledOnce();
+});
+
+test("a browser that keeps refusing is asked three times, then only by the button", async () => {
+  const { player, refuse, store } = await openRefused();
+  player.unmute.mockClear();
+  for (let tap = 0; tap < 5; tap += 1) {
+    store.getState().retrySound();
+    refuse();
+  }
+  expect(player.unmute).toHaveBeenCalledTimes(3);
+  expect(store.getState().isSoundRefused).toBe(true);
+  store.getState().toggleSound();
+  expect(player.unmute).toHaveBeenCalledTimes(4);
+});
+
+test("a tap elsewhere leaves a sound that the player muted alone", async () => {
+  const { player, store } = await openVideo(Playback.Playing);
+  vi.advanceTimersByTime(3_000);
+  store.getState().toggleSound();
+  player.unmute.mockClear();
+  store.getState().retrySound();
+  expect(player.unmute).not.toHaveBeenCalled();
+  expect(store.getState().isMuted).toBe(true);
+});
+
+test("opening the volume keeps the sound that is on, and turns on the one that is not", async () => {
+  const { player, store } = await openVideo(Playback.Playing);
+  vi.advanceTimersByTime(3_000);
+  store.getState().openVolume();
+  expect(store.getState()).toMatchObject({
+    isVolumeOpen: true,
+    isMuted: false,
+  });
+  store.getState().toggleSound();
+  store.getState().closeVolume();
+  expect(store.getState()).toMatchObject({
+    isVolumeOpen: false,
+    isMuted: true,
+  });
+  store.getState().openVolume();
+  expect(store.getState().isMuted).toBe(false);
+  expect(player.unmute).toHaveBeenLastCalledWith(100);
+});
+
 test("the volume waits for the title, then follows the slider", async () => {
   const { player, store } = await openVideo(Playback.Playing);
   store.getState().changeVolume(40);
