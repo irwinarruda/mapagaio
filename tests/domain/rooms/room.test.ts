@@ -406,6 +406,40 @@ describe("people coming and going", () => {
     expect(room.messages.at(-1)?.kind).toBe(MessageKind.Host);
   });
 
+  test("whoever gives up the seat in a match takes the pins and points along, and the others go on", () => {
+    const room = createRoom({ players: ["ana", "bia", "caio"] });
+    room.start("ana", videos, videos, 0);
+    playRound(room, 0);
+    room.leave("ana", 0);
+    const messages = room.messages.length;
+    room.giveUpSeat("ana", 1_000);
+    expect(room.messages).toHaveLength(messages);
+    expect([...room.players.keys()]).toEqual(["bia", "caio"]);
+    expect(room.hostId).toBe("bia");
+    expect(room.totalOf("ana")).toBe(0);
+    expect(room.totalOf("bia")).toBeGreaterThan(0);
+    expect(room.findSeat("ana")).toBeUndefined();
+    room.advance("bia", RoomPhase.Reveal, 1_000);
+    const { id } = startRound(room, 1_000);
+    room.placeGuess("bia", id, pin, 1_000);
+    room.giveUpSeat("caio", 1_000);
+    expect(room.phase).toBe(RoomPhase.Reveal);
+    expect(room.round?.results.map(({ playerId }) => playerId)).toEqual([
+      "bia",
+    ]);
+  });
+
+  test("a host who gives up the seat while everyone is away leaves the room to one of them", () => {
+    const room = createRoom();
+    room.start("ana", videos, videos, 0);
+    room.setOnline("bia", false, 0);
+    room.giveUpSeat("ana", 0);
+    expect(room.hostId).toBe("bia");
+    expect(room.isVacant).toBe(false);
+    room.giveUpSeat("bia", 0);
+    expect(room.isVacant).toBe(true);
+  });
+
   test("a host who drops has a moment to come back", () => {
     const room = createRoom();
     room.setOnline("ana", false, 0);

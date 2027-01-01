@@ -1,4 +1,9 @@
-import { findDemoRoom, listOpenRooms, openNewRoom } from "~/client/mock/db";
+import {
+  closeDemoRoom,
+  findDemoRoom,
+  listOpenRooms,
+  openNewRoom,
+} from "~/client/mock/db";
 import { createFriends, Me } from "~/client/mock/friends";
 import type {
   CreateRoomRequestDTO,
@@ -41,6 +46,12 @@ export class TestRoomRepository implements IRoomRepository {
 
   async leaveRoom(code: string) {
     findDemoRoom(code).act((room, id, now) => room.leave(id, now));
+  }
+
+  async giveUpSeat(code: string) {
+    const demo = findDemoRoom(code);
+    demo.act((room, id, now) => room.giveUpSeat(id, now));
+    if (demo.room.isVacant) closeDemoRoom(code);
   }
 
   async setOptions(code: string, options: MatchOptions) {

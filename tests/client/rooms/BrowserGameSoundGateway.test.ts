@@ -223,6 +223,19 @@ test("an opening leaves nothing behind once its echo is over", async () => {
   expect(audio.gains[0]?.disconnect).not.toHaveBeenCalled();
 });
 
+test("from 10 seconds on the clock is higher, and its second tick is lower than the first", async () => {
+  const { audio, gateway } = await openGateway();
+  const [fifteen, eleven, ten, between] = [15, 11, 10, 9.5].map((seconds) => {
+    const before = audio.tones.length;
+    gateway.playClockTick(100, seconds);
+    const [tone] = audio.tones.slice(before);
+    return Number(tone?.frequency.setValueAtTime.mock.calls[0]?.[0]);
+  });
+  expect(eleven).toBe(fifteen);
+  expect(between).toBeGreaterThan(Number(eleven) * 1.1);
+  expect(ten).toBeGreaterThan(Number(between) * 1.1);
+});
+
 test("the ticks share one noise", async () => {
   const { audio, gateway } = await openGateway();
   for (let second = 30; second > 0; second -= 1) {

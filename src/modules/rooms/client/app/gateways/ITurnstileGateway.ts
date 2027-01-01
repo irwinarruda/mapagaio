@@ -13,5 +13,6 @@ export type TurnstileResult =
   | { status: typeof TurnstileStatus.Failed };
 
 export type ITurnstileGateway = {
+  preload(): void;
   getToken(action: TurnstileAction): Promise<TurnstileResult>;
 };

@@ -26,6 +26,10 @@ export const routes = rootRoute("client/routes/__root.tsx", [
     "modules/rooms/server/controllers/room-me.controller.ts",
   ),
   route(
+    "/api/v1/rooms/$code/me/seat",
+    "modules/rooms/server/controllers/room-seat.controller.ts",
+  ),
+  route(
     "/api/v1/rooms/$code/options",
     "modules/rooms/server/controllers/room-options.controller.ts",
   ),

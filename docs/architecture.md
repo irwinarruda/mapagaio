@@ -60,6 +60,7 @@ A new rule of the game goes in `tests/domain`. A new endpoint is asked by `rooms
 ## What happens when things go wrong
 
 - **Leaving in the middle of a match:** the seat, the points and the pins stay, marked as away, and nobody waits for them. The server ends that player's streams at once and takes nothing from the seat until they are back, which another tab still open does by itself. The first screen offers the way back while the room is open. A new match starts without whoever left.
+- **Giving up the place:** the X on that offer is the opposite of leaving. The seat goes, with its pins and its points, and a room with no seat left is deleted at once instead of after ten minutes, which is always the case of a solo one. The session in the cookie says whose seat it is, so nobody can give up another's. Without a connection the offer stays, because the seat does too.
 - **Coming back from another browser:** whoever types the name of a player who is away takes that seat, points and all, and the browser that had it loses it. A name never opens the seat of someone who is there. This trusts the people who have the room's link: one of them could take the seat of a friend who dropped, which is a small price for a game with no accounts.
 - **Reloading or losing the connection:** the seat, the points and the pin are kept, and a pin placed while offline is sent again until it arrives. If everyone else has confirmed, the round waits 8 seconds for the player to come back. In the lobby, a seat is given up after a minute.
 - **A computer that sleeps in the lobby:** the seat is given up while the page still shows the room. When the page wakes up it asks whether it still has a seat, and takes it back if not. An action that is refused for the same reason does that too, and is then repeated, so the player never sees it. During a match nothing is taken back by itself: there a seat is only lost to the same person in another browser.
@@ -97,6 +98,10 @@ Each round takes the continent the match has shown least, then its least shown c
 
 A link to a room opens on its door, the form that asks for a name, so that is all the page carries. The lobby, the match and the podium load behind it while the name is typed. Someone who is let in before they arrive sees the same loading mark as while the room itself is on its way. `lazyRouteComponent` is the router's own, and reloads the page once if a file is gone.
 
+The first screen does the same for whoever is about to play. While a name is typed it loads the code of a room, the lobby and Turnstile's script, so a tap on "Create a room" waits only for Turnstile's check and for the room. Whoever was just given a seat opens the stream at once, without asking first whether they have one.
+
+From that tap to the first sight of the room, `runningTask` and `isRoomOpening` in `RoomService` say what is going on: the button that was pressed spins, and a bar runs along the top of the page. Nobody knows how long it takes, so the bar slows down and never says it is done.
+
 The app reads its data with `zod/mini`, which does the same work as `zod` in a third of the size, because only the checks in use are carried. They are written as `.check(z.minLength(1))` instead of `.min(1)`. The scripts in `infra` never reach a browser and use the ordinary one.
 
 `bun run gates` fails when a page grows 5% past `infra/quality-gates/budgets.ts`. When a page gets smaller, the number there goes down with it, or the next growth would go unseen.
@@ -107,14 +112,18 @@ There is one map for the whole match, always drawn at the size of the screen. Th
 
 The tiles are OpenFreeMap's, which need no key. `public/map/style.json` is a changed copy of its Liberty style, with its own colors, and fewer layers so it draws faster. [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) says who it comes from. The map is light in both modes, as pins read best on it. The library is the largest file of the app, so it is loaded on demand, and the home page loads it while the player types a name.
 
+## A new theme opens from its button
+
+`revealFrom.ts` asks the browser for a view transition and `tailwind.css` draws it: the new page opens as a circle from the button that was pressed, over a still picture of the old one. A browser without view transitions, or a player who asked for less motion, gets the new theme at once.
+
 ## The sounds of the game
 
-A chime opens the match, a soft countdown opens each round after the first, and a clock ticks through the last 30 seconds of a round. There is no audio file: `gameSounds.ts` has the notes, and the browser's Web Audio plays them. They are loaded with a room, apart from the page, so an invitation opens no slower.
+A chime opens the match, a soft countdown opens each round after the first, and a clock ticks through the last 15 seconds of a round. There is no audio file: `gameSounds.ts` has the notes, and the browser's Web Audio plays them. They are loaded with a room, apart from the page, so an invitation opens no slower.
 
 - **The chime plays once, when round one starts loading** and the player was in the lobby or on the podium. Someone who joins late, reloads or wakes up in the middle hears none. The video's own sound waits for it to end. If the browser takes over a second to wake its audio, there is no chime: a late one would play over the round.
 - **The countdown plays once, when a round after the first starts loading** and the player was at the reveal before it. It has the chime's rules: a video replaced while it loads brings no second one, and the video's sound waits. The player of YouTube stays from round to round with its sound on, so the next video is muted before it loads. A refused sound in the round before does not count, because the round is about to ask for it again.
 - **Two openings never play together.** A round that starts before the last opening is over ends it, even one still waiting for the audio. Each opening builds its own echo, which is taken apart when it has faded, or a long match would pile them up.
-- **The clock follows the time of the round, not the snapshots.** Each snapshot corrects the clock a little, so a tick placed by the latest one could come twice. The end of the round is worked out once, and every tick counts from it. The ticks get firmer at 10 seconds and at 5, and the last 5 seconds have a quieter one in between.
+- **The clock follows the time of the round, not the snapshots.** Each snapshot corrects the clock a little, so a tick placed by the latest one could come twice. The end of the round is worked out once, and every tick counts from it. From 15 seconds to 10 it ticks once a second. From 10 on it ticks twice a second, higher and firmer, which is when the clock on the screen turns red.
 - **Each tick is played when it is due,** and one that is a little late is still itself. None waits in the browser, so a confirmed pin, the end of the round or leaving the room stops them at once. A pin that could not be confirmed brings them back.
 - **Leaving a room drops its sounds,** and so does a phone that takes the audio for a call. They are thrown away and not only turned down, or the next sound would bring them back.
 - **One button for all the sound, and a switch for these.** The button and the volume of the video are the ones of these sounds too. The switch under the slider turns off the chime, the countdown and the clock and leaves the video alone. It cuts what is playing, and the video is heard in that same tap, because Safari may refuse it a moment later. It is saved with the volume.

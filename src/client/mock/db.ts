@@ -40,6 +40,11 @@ export function openNewRoom(isSolo: boolean) {
   return keepRoom(new DemoRoom({ code, isSolo, videos: mockDb.videos }));
 }
 
+export function closeDemoRoom(code: string) {
+  mockDb.rooms.get(code)?.stop();
+  mockDb.rooms.delete(code);
+}
+
 function keepRoom(room: DemoRoom) {
   mockDb.rooms.set(room.room.code, room);
   return room;

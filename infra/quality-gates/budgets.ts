@@ -22,7 +22,7 @@ export const SizeBudgets = {
   },
   "client-page-js": {
     name: "JS of the heaviest page",
-    baseline: 586_518,
+    baseline: 588_700,
     headroom: 0.05,
     protects: "Opening an invitation link",
   },

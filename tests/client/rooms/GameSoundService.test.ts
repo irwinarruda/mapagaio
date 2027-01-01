@@ -19,7 +19,8 @@ afterEach(() => vi.useRealTimers());
 
 const range = (from: number, to: number) =>
   Array.from({ length: from - to + 1 }, (_, index) => from - index);
-const lastSeconds = [...range(30, 5), ...[4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5]];
+const doubleTicks = Array.from({ length: 20 }, (_, index) => 10 - index / 2);
+const lastSeconds = [...range(15, 11), ...doubleTicks];
 
 async function openMatch() {
   const sounds = createGameSounds();
@@ -143,14 +144,14 @@ test("without the effects nothing plays and the video does not wait", async () =
   hear(RoomPhase.Reveal);
   hear(RoomPhase.Loading, { roundNumber: 2 });
   expect(store.getState().openingEndsAt).toBe(0);
-  guessFor(30);
+  guessFor(15);
   vi.advanceTimersByTime(2_500);
   expect(sounds.playStartChime).not.toHaveBeenCalled();
   expect(sounds.playCountdown).not.toHaveBeenCalled();
   expect(readTicks()).toEqual([]);
   store.getState().toggleSoundEffects();
   vi.advanceTimersByTime(1_000);
-  expect(readTicks()).toEqual([27]);
+  expect(readTicks()).toEqual([12]);
 });
 
 test("turning the effects off cuts what plays and lets the video be heard", async () => {
@@ -212,26 +213,28 @@ test("a silent player gets no chime, no countdown and no clock, and the video do
   expect(store.getState().openingEndsAt).toBe(0);
 });
 
-test("the clock ticks each of the last 30 seconds, and twice in the last 5", async () => {
+test("the clock is silent until 15 seconds, ticks once a second until 10, and then twice", async () => {
   const { guessFor, readTicks, sounds } = await openMatch();
   guessFor(60);
-  vi.advanceTimersByTime(29_999);
+  vi.advanceTimersByTime(44_999);
   expect(readTicks()).toEqual([]);
   vi.advanceTimersByTime(1);
-  expect(sounds.playClockTick).toHaveBeenCalledExactlyOnceWith(60, 30);
-  for (let second = 29; second >= 5; second -= 1) {
+  expect(sounds.playClockTick).toHaveBeenCalledExactlyOnceWith(60, 15);
+  for (let second = 14; second >= 10; second -= 1) {
     vi.advanceTimersByTime(1_000);
-    expect(readTicks()).toEqual(range(30, second));
+    expect(readTicks()).toEqual(range(15, second));
   }
-  vi.advanceTimersByTime(5_000);
+  vi.advanceTimersByTime(500);
+  expect(readTicks()).toEqual([...range(15, 10), 9.5]);
+  vi.advanceTimersByTime(20_000);
   expect(readTicks()).toEqual(lastSeconds);
 });
 
 test("a round shorter than the clock ticks from its start", async () => {
   const { guessFor, readTicks } = await openMatch();
-  guessFor(15);
+  guessFor(12);
   vi.advanceTimersByTime(20_000);
-  expect(readTicks()).toEqual(lastSeconds.slice(15));
+  expect(readTicks()).toEqual(lastSeconds.slice(3));
 });
 
 test("snapshots that correct the time neither repeat a tick nor move it", async () => {
@@ -247,28 +250,28 @@ test("snapshots that correct the time neither repeat a tick nor move it", async 
 
 test("a late timer plays its own tick, and the next one is on time", async () => {
   const { guessFor, readTicks } = await openMatch();
-  guessFor(6);
+  guessFor(12);
   const start = Date.now();
   vi.advanceTimersByTime(0);
   vi.setSystemTime(start + 300);
   vi.advanceTimersByTime(1_000);
-  expect(readTicks()).toEqual([6, 5]);
-  vi.advanceTimersByTime(199);
-  expect(readTicks()).toEqual([6, 5]);
-  vi.advanceTimersByTime(1);
-  expect(readTicks()).toEqual([6, 5, 4.5]);
+  expect(readTicks()).toEqual([12, 11]);
+  vi.advanceTimersByTime(690);
+  expect(readTicks()).toEqual([12, 11]);
+  vi.advanceTimersByTime(10);
+  expect(readTicks()).toEqual([12, 11, 10]);
 });
 
 test("a computer that slept skips the ticks it missed", async () => {
   const { guessFor, readTicks } = await openMatch();
-  guessFor(30);
+  guessFor(15);
   const start = Date.now();
   vi.advanceTimersByTime(0);
-  vi.setSystemTime(start + 19_500);
+  vi.setSystemTime(start + 9_700);
   vi.advanceTimersByTime(1_000);
-  expect(readTicks()).toEqual([30]);
-  vi.advanceTimersByTime(500);
-  expect(readTicks()).toEqual([30, 9]);
+  expect(readTicks()).toEqual([15]);
+  vi.advanceTimersByTime(300);
+  expect(readTicks()).toEqual([15, 4]);
 });
 
 test("a snapshot after the last tick does not repeat it", async () => {
@@ -283,27 +286,27 @@ test("a snapshot after the last tick does not repeat it", async () => {
 
 test("a confirmed pin stops the clock, and one that failed brings it back", async () => {
   const { guessFor, readTicks, store } = await openMatch();
-  guessFor(30);
+  guessFor(15);
   vi.advanceTimersByTime(2_000);
   const pin = { lat: 1, lng: 2, roundId: openRound.id };
   store.setState({ guess: { ...pin, isConfirmed: true } });
   vi.advanceTimersByTime(3_000);
-  expect(readTicks()).toEqual([30, 29, 28]);
+  expect(readTicks()).toEqual([15, 14, 13]);
   store.setState({ guess: { ...pin, isConfirmed: false } });
   vi.advanceTimersByTime(1_000);
-  expect(readTicks()).toEqual([30, 29, 28, 24]);
+  expect(readTicks()).toEqual([15, 14, 13, 9.5, 9]);
 });
 
 test("the clock stops with the round, and the next round has its own", async () => {
   const { guessFor, hear, readTicks } = await openMatch();
-  guessFor(30);
+  guessFor(15);
   vi.advanceTimersByTime(1_000);
   hear(RoomPhase.Reveal);
   vi.advanceTimersByTime(5_000);
-  expect(readTicks()).toEqual([30, 29]);
+  expect(readTicks()).toEqual([15, 14]);
   guessFor(3);
   vi.advanceTimersByTime(1_000);
-  expect(readTicks()).toEqual([30, 29, 3, 2.5, 2]);
+  expect(readTicks()).toEqual([15, 14, 3, 2.5, 2]);
 });
 
 test("a round with no limit has no clock", async () => {
@@ -317,13 +320,13 @@ test("leaving silences what is playing", async () => {
   const { guessFor, hear, readTicks, sounds, store } = await openMatch();
   hear(RoomPhase.Lobby);
   hear(RoomPhase.Loading);
-  guessFor(30);
+  guessFor(15);
   vi.advanceTimersByTime(1_000);
   await store.getState().leaveRoom();
   expect(sounds.silence).toHaveBeenCalled();
   expect(store.getState().openingEndsAt).toBe(0);
   vi.advanceTimersByTime(5_000);
-  expect(readTicks()).toEqual([30, 29]);
+  expect(readTicks()).toEqual([15, 14]);
 });
 
 test("every way out of a room silences it, and coming back to it does not", async () => {

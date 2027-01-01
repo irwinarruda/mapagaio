@@ -97,6 +97,7 @@ export function createRoomRepository(
     joinRoom: vi.fn(async () => {}),
     setSettings: vi.fn(async () => {}),
     leaveRoom: vi.fn(async () => {}),
+    giveUpSeat: vi.fn(async () => {}),
     setOptions: vi.fn(async () => {}),
     sendMessage: vi.fn(async () => {}),
     startMatch: vi.fn(async () => {}),

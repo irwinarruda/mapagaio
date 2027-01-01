@@ -16,6 +16,7 @@ const bodies: Record<Command, unknown> = {
   events: undefined,
   join: { profile },
   leave: undefined,
+  giveUpSeat: undefined,
   setOptions: DefaultMatchOptions,
   setSettings: { hasChat: false },
   sendMessage: { text: "Oi" },

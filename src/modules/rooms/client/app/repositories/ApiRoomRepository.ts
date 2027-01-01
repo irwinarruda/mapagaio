@@ -37,6 +37,10 @@ export class ApiRoomRepository implements IRoomRepository {
     });
   }
 
+  giveUpSeat(code: string) {
+    return this.client.call(RoomEndpoints.giveUpSeat, { params: { code } });
+  }
+
   setOptions(code: string, options: MatchOptions) {
     return this.client.call(RoomEndpoints.setOptions, {
       params: { code },

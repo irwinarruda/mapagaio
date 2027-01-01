@@ -16,6 +16,7 @@ import { usePrefs } from "~/client/shared/hooks/usePrefs";
 import { getRouteDictionary } from "~/client/shared/i18n/dictionary";
 import { useApp } from "~/client/shared/stores/app";
 import tailwindHref from "~/client/shared/styles/tailwind.css?url";
+import { RoomProgress } from "~/modules/rooms/client/components/RoomProgress";
 import type { PrefsDTO } from "~/shared/contracts/http/prefs";
 import {
   DefaultPrefs,
@@ -151,6 +152,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body suppressHydrationWarning={import.meta.env.DEV}>
         <div className="isolate">{children}</div>
+        <RoomProgress />
         <Scripts />
       </body>
     </html>

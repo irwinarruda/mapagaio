@@ -23,8 +23,8 @@ type FinalClock = {
   timer?: ReturnType<typeof setTimeout>;
 };
 
-const ClockSeconds = 30;
-const FinalSeconds = 5;
+const ClockSeconds = 15;
+const DoubleTickSeconds = 10;
 const ShortestGapSeconds = 0.5;
 const StallSeconds = 1;
 
@@ -146,7 +146,7 @@ function _readEffectsVolume(state: AppServices) {
 }
 
 function _findTick(seconds: number) {
-  const gap = seconds < FinalSeconds ? ShortestGapSeconds : 1;
+  const gap = seconds < DoubleTickSeconds ? ShortestGapSeconds : 1;
   return Math.floor(seconds / gap) * gap;
 }
 

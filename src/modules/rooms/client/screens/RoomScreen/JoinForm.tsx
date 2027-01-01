@@ -4,6 +4,7 @@ import { ErrorNote } from "~/client/shared/components/ErrorNote";
 import { LegalLinks } from "~/client/shared/components/LegalLinks";
 import { HomeLogo } from "~/client/shared/components/Logo";
 import { PrefsMenu } from "~/client/shared/components/PrefsMenu";
+import { Spinner } from "~/client/shared/components/Spinner";
 import { Button } from "~/client/shared/components/ui/button";
 import { Input } from "~/client/shared/components/ui/input";
 import { useDictionary } from "~/client/shared/hooks/useDictionary";
@@ -23,12 +24,14 @@ export function JoinForm({ code }: { code: string }) {
   const preview = useApp((state) => state.roomPreview);
   const joinRoom = useApp((state) => state.joinRoom);
   const isRoomBusy = useApp((state) => state.isRoomBusy);
+  const task = useApp((state) => state.runningTask);
   const roomError = useApp((state) => state.roomError);
   const name = useApp((state) => state.nameDraft);
   const password = useApp((state) => state.passwordDraft);
   const writePassword = useApp((state) => state.writePassword);
   const players = preview?.players ?? [];
   const emptySeats = players.filter(({ isOnline }) => !isOnline);
+  const isJoining = task !== undefined && task.target === undefined;
   const isBack = emptySeats.some((seat) => isSameName(seat.name, name));
 
   return (
@@ -94,10 +97,12 @@ export function JoinForm({ code }: { code: string }) {
             </p>
           )}
           <Button
+            aria-busy={isJoining}
             className="h-13! rounded-xl text-base"
             disabled={isRoomBusy}
             type="submit"
           >
+            {isJoining && <Spinner className="size-5!" />}
             {isBack ? t.actionBack : t.action}
           </Button>
           <ErrorNote code={roomError} messages={errors} />
@@ -109,13 +114,18 @@ export function JoinForm({ code }: { code: string }) {
               <div className="flex flex-wrap gap-2">
                 {emptySeats.slice(0, ShownSeats).map((seat) => (
                   <Button
+                    aria-busy={task?.target === seat.name}
                     className="h-11! max-w-full rounded-xl px-3"
                     disabled={isRoomBusy}
                     key={seat.name}
                     onClick={() => void joinRoom(code, seat)}
                     variant="secondary"
                   >
-                    <Avatar className="text-xl" emoji={seat.emoji} />
+                    {task?.target === seat.name ? (
+                      <Spinner className="size-6.25!" />
+                    ) : (
+                      <Avatar className="text-xl" emoji={seat.emoji} />
+                    )}
                     <span className="truncate">{seat.name}</span>
                   </Button>
                 ))}

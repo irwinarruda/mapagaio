@@ -16,7 +16,7 @@ export function ToggleGroup<Value extends string>({
   label: string;
   options: readonly ToggleOption<Value>[];
   values: readonly Value[];
-  onToggle: (value: Value) => void;
+  onToggle: (value: Value, button: HTMLButtonElement) => void;
 }) {
   return (
     <fieldset
@@ -35,7 +35,7 @@ export function ToggleGroup<Value extends string>({
                 : "text-fg-muted hover:text-fg",
             )}
             key={option.value}
-            onClick={() => onToggle(option.value)}
+            onClick={(event) => onToggle(option.value, event.currentTarget)}
             type="button"
           >
             {option.icon}

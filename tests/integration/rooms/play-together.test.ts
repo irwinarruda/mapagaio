@@ -225,6 +225,36 @@ test("leaving keeps the place, and the first screen knows the way back", async (
   await until(() => expect(read(app).players).toHaveLength(2));
 });
 
+test("a place given up frees the seat for good, and a solo room with it", async () => {
+  const app = new AppBrowser().openApp();
+  const tom = new Visitor();
+  const code = await createRoom(app);
+  await tom.join(code);
+  await openRound(app, tom);
+  await app.getState().leaveRoom();
+  await app.getState().findKeptSeat();
+  await app.getState().giveUpKeptSeat();
+  expect(app.getState()).toMatchObject({
+    keptSeat: undefined,
+    lastRoomCode: undefined,
+    roomError: undefined,
+  });
+  await until(() => expect(tom.room?.players).toHaveLength(1));
+  await app.getState().enterRoom(code);
+  expect(app.getState().seat).toBe(Seat.Outside);
+
+  const solo = (await app.getState().createRoom("You")) ?? "";
+  await app.getState().enterRoom(solo);
+  await until(() => expect(app.getState().room?.code).toBe(solo));
+  await openRound(app);
+  await app.getState().leaveRoom();
+  await app.getState().findKeptSeat();
+  expect(app.getState().keptSeat?.code).toBe(solo);
+  await app.getState().giveUpKeptSeat();
+  await app.getState().enterRoom(solo);
+  expect(app.getState().seat).toBe(Seat.Missing);
+});
+
 test("another browser takes an empty seat, and the first one is outside", async () => {
   const phone = new AppBrowser();
   const onPhone = phone.openApp();
