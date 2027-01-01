@@ -5,6 +5,7 @@ import {
   Playback,
   type VideoPlayer,
 } from "~/modules/rooms/client/app/gateways/IVideoPlayerGateway";
+import { createGameSoundService } from "~/modules/rooms/client/app/services/GameSoundService";
 import { createPlayerService } from "~/modules/rooms/client/app/services/PlayerService";
 import { createVideoService } from "~/modules/rooms/client/app/services/VideoService";
 import { readHeardVolume } from "~/modules/rooms/client/app/utils/readHeardVolume";
@@ -60,7 +61,11 @@ async function openVideo(
   container.register("IVideoPlayerGateway", { open: async () => player });
   const sounds = createGameSounds();
   container.register("IGameSoundGateway", sounds);
-  const store = createServiceStore(createPlayerService, createVideoService);
+  const store = createServiceStore(
+    createPlayerService,
+    createVideoService,
+    createGameSoundService,
+  );
   store.setState({
     reportVideo,
     room: createRoomDTO({
@@ -145,6 +150,17 @@ async function openRefused() {
   refuse();
   return { ...video, refuse };
 }
+
+test("a browser that pauses the video the moment it is heard has refused the sound", async () => {
+  const { player, store } = await openVideo(Playback.Playing);
+  player.unmute.mockImplementation(() => {
+    player.readPlayback.mockReturnValue(Playback.Paused);
+    player.readMuted.mockReturnValue(false);
+  });
+  vi.advanceTimersByTime(1_750);
+  expect(player.mute).toHaveBeenCalledOnce();
+  expect(store.getState().isSoundRefused).toBe(true);
+});
 
 test("a refused sound comes back inside the next tap, even under the cover", async () => {
   const { player, store } = await openRefused();
@@ -306,6 +322,40 @@ test("the next round mutes a video that was heard, until its countdown ends", as
   vi.advanceTimersByTime(250);
   expect(player.unmute).toHaveBeenCalledTimes(2);
   expect(store.getState().isSoundRefused).toBe(false);
+});
+
+test("the tap that turns the effects off is the one that the video is heard in", async () => {
+  const { player, store } = await openVideo(Playback.Playing);
+  store.setState({ openingEndsAt: Date.now() + countdownMs });
+  vi.advanceTimersByTime(2_000);
+  expect(player.unmute).not.toHaveBeenCalled();
+  store.getState().toggleSoundEffects();
+  expect(player.unmute).toHaveBeenCalledExactlyOnceWith(100);
+  vi.advanceTimersByTime(3_000);
+  store.getState().toggleSoundEffects();
+  store.getState().toggleSoundEffects();
+  expect(player.unmute).toHaveBeenCalledOnce();
+});
+
+test("turning the effects off brings no sound that is muted, refused or too early", async () => {
+  const early = await openVideo(Playback.Playing);
+  early.store.setState({ openingEndsAt: Date.now() + countdownMs });
+  vi.advanceTimersByTime(1_250);
+  early.store.getState().toggleSoundEffects();
+  expect(early.player.unmute).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(250);
+  expect(early.player.unmute).toHaveBeenCalledOnce();
+  const muted = await openVideo(Playback.Playing);
+  muted.store.setState({ openingEndsAt: Date.now() + countdownMs });
+  muted.store.getState().toggleSound();
+  vi.advanceTimersByTime(2_000);
+  muted.store.getState().toggleSoundEffects();
+  expect(muted.player.unmute).not.toHaveBeenCalled();
+  const refused = await openRefused();
+  refused.player.unmute.mockClear();
+  refused.store.getState().toggleSoundEffects();
+  expect(refused.player.unmute).not.toHaveBeenCalled();
+  expect(refused.store.getState().isSoundRefused).toBe(true);
 });
 
 test("the sound button and the volume are the ones of the game's sounds too", async () => {

@@ -7,7 +7,8 @@ export type Cue = {
 export type Opening = {
   volume: number;
   seconds: number;
-  play(cue: Cue): void;
+  echoSeconds: number;
+  play(hall: Cue): void;
 };
 
 type Shape = {
@@ -28,19 +29,18 @@ const LeadSeconds = 0.02;
 const Silence = 0.0001;
 const UrgentSeconds = 10;
 const FinalSeconds = 5;
-const HallSeconds = 2.4;
-const SmallHallSeconds = 0.9;
 const BeepSeconds = 0.6;
 const BeepLevels = [0.7, 0.8, 0.9];
 const HallShare = 0.45;
+const TickVolume = 0.7;
 
 const noises = new WeakMap<BaseAudioContext, AudioBuffer>();
 
 export const StartChime = {
   volume: 0.38,
   seconds: 4.2,
-  play(cue: Cue) {
-    const hall = openHall(cue);
+  echoSeconds: 2.4,
+  play(hall: Cue) {
     for (let echo = 0; echo < 4; echo += 1) {
       for (const [index, note] of [5, 8, 12, 17].entries()) {
         strikeBell(hall, {
@@ -84,8 +84,8 @@ export const StartChime = {
 export const Countdown = {
   volume: 0.19,
   seconds: 2.7,
-  play(cue: Cue) {
-    const hall = openHall(cue, SmallHallSeconds);
+  echoSeconds: 0.9,
+  play(hall: Cue) {
     for (const [index, level] of BeepLevels.entries()) {
       const delay = index * BeepSeconds;
       const beep = { delay, attack: 0.025, hold: 0.09, fade: 0.32 };
@@ -110,14 +110,31 @@ export const Countdown = {
   },
 };
 
-export const ClockTick = {
-  volume: 0.7,
-  play(cue: Cue, secondsLeft: number) {
-    tickMetal(cue, chooseTick(secondsLeft));
-  },
-};
+export function playOpening(
+  audio: BaseAudioContext,
+  speaker: AudioNode,
+  { volume, seconds, echoSeconds, play }: Opening,
+) {
+  const cue = openCue(audio, speaker, volume);
+  const { hall, nodes } = openHall(cue, echoSeconds);
+  play(hall);
+  const silentAfter = LeadSeconds + seconds + echoSeconds;
+  setTimeout(() => {
+    for (const node of [...nodes, cue.out]) node.disconnect();
+  }, silentAfter * 1000);
+  return seconds * 1000;
+}
 
-export function openCue(
+export function playClockTick(
+  audio: BaseAudioContext,
+  speaker: AudioNode,
+  secondsLeft: number,
+) {
+  const cue = openCue(audio, speaker, TickVolume);
+  tickMetal(cue, chooseTick(secondsLeft));
+}
+
+function openCue(
   audio: BaseAudioContext,
   speaker: AudioNode,
   volume: number,
@@ -163,7 +180,7 @@ function tickMetal(cue: Cue, { lift, level }: Tick) {
   }
 }
 
-function openHall({ audio, out, at }: Cue, seconds = HallSeconds): Cue {
+function openHall({ audio, out, at }: Cue, seconds: number) {
   const length = audio.sampleRate * seconds;
   const echoes = audio.createBuffer(2, length, audio.sampleRate);
   for (const channel of [0, 1]) {
@@ -176,7 +193,7 @@ function openHall({ audio, out, at }: Cue, seconds = HallSeconds): Cue {
   wet.gain.value = HallShare;
   dry.connect(out);
   dry.connect(room).connect(wet).connect(out);
-  return { audio, out: dry, at };
+  return { hall: { audio, out: dry, at }, nodes: [dry, room, wet] };
 }
 
 function hitDrum(cue: Cue, delay: number, level: number) {

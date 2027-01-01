@@ -22,6 +22,7 @@ export type VideoService = {
   showVideo(host: HTMLElement, title: string): Promise<void>;
   playVideo(): void;
   closeVideo(): void;
+  hearVideo(): void;
   toggleSound(): void;
   retrySound(): void;
   openVolume(): void;
@@ -122,6 +123,9 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
       session.player = undefined;
       session.resumingMs = 0;
       set({ picture: Picture.Starting, isSoundRefused: false });
+    },
+    hearVideo() {
+      if (session.watched.isSoundDue) _applySound(get, session);
     },
     toggleSound() {
       const { volume } = get();

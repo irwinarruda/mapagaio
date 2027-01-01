@@ -95,6 +95,43 @@ test("a countdown opens each round after the first, once", async () => {
   expect(sounds.playStartChime).toHaveBeenCalledOnce();
 });
 
+test("a refusal of the round before does not cost the next one its countdown", async () => {
+  const { hear, sounds, store } = await openMatch();
+  hear(RoomPhase.Reveal);
+  store.setState({ isSoundRefused: true });
+  hear(RoomPhase.Loading, { roundNumber: 2 });
+  expect(sounds.playCountdown).toHaveBeenCalledExactlyOnceWith(60);
+  store.getState().toggleSound();
+  store.getState().toggleSound();
+  expect(store.getState().isMuted).toBe(true);
+  hear(RoomPhase.Reveal);
+  store.setState({ isSoundRefused: true });
+  hear(RoomPhase.Loading, { roundNumber: 3 });
+  expect(sounds.playCountdown).toHaveBeenCalledOnce();
+});
+
+test("a round that starts during an opening ends it, and hears only its own", async () => {
+  const { hear, sounds, store } = await openMatch();
+  const late = Promise.withResolvers<number>();
+  sounds.playStartChime.mockReturnValueOnce(late.promise);
+  hear(RoomPhase.Lobby);
+  hear(RoomPhase.Loading);
+  hear(RoomPhase.Reveal);
+  sounds.silence.mockClear();
+  hear(RoomPhase.Loading, { roundNumber: 2 });
+  expect(sounds.silence).toHaveBeenCalledBefore(sounds.playCountdown);
+  await vi.advanceTimersByTimeAsync(0);
+  const ends = Date.now() + countdownMs;
+  late.resolve(chimeMs);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(store.getState().openingEndsAt).toBe(ends);
+  store.getState().toggleSound();
+  hear(RoomPhase.Reveal);
+  hear(RoomPhase.Loading, { roundNumber: 3 });
+  expect(sounds.silence).toHaveBeenCalledTimes(2);
+  expect(store.getState().openingEndsAt).toBe(0);
+});
+
 test("without the effects nothing plays and the video does not wait", async () => {
   const { guessFor, hear, readTicks, save, sounds, store } = await openMatch();
   store.getState().toggleSoundEffects();
