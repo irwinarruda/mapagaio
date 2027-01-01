@@ -50,9 +50,11 @@ export const createGameSoundService: ServiceCreator<GameSoundService> = (
       _startClock(get, clock);
     },
     toggleSoundEffects() {
-      const { hasSoundEffects, saveSound, silenceGame } = get();
+      const { hasSoundEffects, saveSound, silenceGame, hearVideo } = get();
       saveSound({ hasSoundEffects: !hasSoundEffects });
-      if (hasSoundEffects) silenceGame();
+      if (!hasSoundEffects) return;
+      silenceGame();
+      hearVideo();
     },
     silenceGame() {
       const gameSoundGateway = container.get("IGameSoundGateway");
@@ -69,16 +71,17 @@ async function _openRound(
   openings: Openings,
   before?: RoomPhase,
 ) {
-  const { room } = get();
-  const volume = _readEffectsVolume(get());
-  if (room?.phase !== RoomPhase.Loading || volume === 0) return;
+  const { room, silenceGame } = get();
+  if (room?.phase !== RoomPhase.Loading) return;
   const isFirstRound = room.roundNumber === 1;
   const wasWaiting =
     before === RoomPhase.Lobby || before === RoomPhase.Finished;
   const isExpected = isFirstRound ? wasWaiting : before === RoomPhase.Reveal;
   if (!isExpected) return;
+  silenceGame();
+  const volume = _readEffectsVolume({ ...get(), isSoundRefused: false });
+  if (volume === 0) return;
   const gameSoundGateway = container.get("IGameSoundGateway");
-  openings.count += 1;
   const opening = openings.count;
   set({ openingEndsAt: Number.POSITIVE_INFINITY });
   const openingMs = await (isFirstRound

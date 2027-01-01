@@ -48,8 +48,7 @@ export class BrowserGameSoundGateway implements IGameSoundGateway {
     if (!sounds) void this.load();
     if (!sounds || audio?.state !== "running") return;
     const speaker = this.openSpeaker(audio, volume);
-    const { ClockTick, openCue } = sounds;
-    ClockTick.play(openCue(audio, speaker, ClockTick.volume), secondsLeft);
+    sounds.playClockTick(audio, speaker, secondsLeft);
   }
 
   silence() {
@@ -75,9 +74,7 @@ export class BrowserGameSoundGateway implements IGameSoundGateway {
     const { sounds } = this;
     const isStale = speaker !== this.speaker;
     if (!sounds || isStale || audio.state !== "running") return 0;
-    const opening = choose(sounds);
-    opening.play(sounds.openCue(audio, speaker, opening.volume));
-    return opening.seconds * 1000;
+    return sounds.playOpening(audio, speaker, choose(sounds));
   }
 
   private async fetchSounds() {

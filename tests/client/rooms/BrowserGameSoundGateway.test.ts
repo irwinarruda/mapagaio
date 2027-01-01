@@ -32,6 +32,7 @@ class FakeAudio {
   destination = createNode();
   gains: ReturnType<typeof createNode>[] = [];
   tones: ReturnType<typeof createNode>[] = [];
+  rooms: ReturnType<typeof createNode>[] = [];
   buffers = 0;
   onstatechange?: () => void;
   wakes: (() => void)[] = [];
@@ -71,8 +72,13 @@ class FakeAudio {
     return { getChannelData: () => new Float32Array(1) };
   }
 
+  createConvolver() {
+    const node = createNode();
+    this.rooms.push(node);
+    return node;
+  }
+
   createBiquadFilter = createNode;
-  createConvolver = createNode;
 }
 
 let page: EventTarget;
@@ -189,6 +195,32 @@ test("a chime still waiting when the player leaves does not start", async () => 
   audio.become("running");
   expect(await playing).toBe(0);
   expect(audio.tones).toHaveLength(0);
+});
+
+test("a chime cut short by the next round stays silent, and only the countdown plays", async () => {
+  const { audio, gateway } = await openGateway("suspended");
+  const chime = gateway.playStartChime(100);
+  gateway.silence();
+  const countdown = gateway.playCountdown(100);
+  audio.become("running");
+  expect(await chime).toBe(0);
+  expect(await countdown).toBe(countdownMs);
+  expect(audio.tones).toHaveLength(9);
+});
+
+test("an opening leaves nothing behind once its echo is over", async () => {
+  const { audio, gateway } = await openGateway();
+  for (let round = 2; round < 5; round += 1) {
+    const before = audio.gains.length;
+    await gateway.playCountdown(100);
+    const [cue, ...rest] = audio.gains.slice(Math.max(before, 1));
+    const hall = [cue, rest[0], rest[1], audio.rooms.at(-1)];
+    await vi.advanceTimersByTimeAsync(3_600);
+    for (const node of hall) expect(node?.disconnect).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(50);
+    for (const node of hall) expect(node?.disconnect).toHaveBeenCalledOnce();
+  }
+  expect(audio.gains[0]?.disconnect).not.toHaveBeenCalled();
 });
 
 test("the ticks share one noise", async () => {
