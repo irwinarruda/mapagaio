@@ -72,7 +72,11 @@ export type RoomService = {
   enterRoom(code: string): Promise<void>;
   watchPublicRooms(): () => void;
   joinRoom(code: string, seat?: Profile): Promise<boolean>;
-  joinFromHome(code: string, openPage?: OpenPage): Promise<boolean>;
+  joinFromHome(
+    code: string,
+    openPage?: OpenPage,
+    kind?: RoomTask,
+  ): Promise<boolean>;
   closeRoom(): void;
   leaveRoom(): Promise<void>;
   setOptions(change: Partial<MatchOptions>): Promise<void>;
@@ -201,7 +205,8 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
       });
       if (!isGone) return;
       set({ keptSeat: undefined });
-      rememberRoom(undefined);
+      const { lastRoomCode } = get();
+      if (lastRoomCode === keptSeat.code) rememberRoom(undefined);
     },
     watchPublicRooms() {
       void _findPublicRooms(set);
@@ -273,17 +278,18 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
         });
         _noteJoin();
         if (connection.openCode === code) {
+          set({ seat: Seat.Inside });
           _openStream(set, get, connection, code);
         }
         return true;
       });
       return hasJoined ?? false;
     },
-    async joinFromHome(code, openPage) {
+    async joinFromHome(code, openPage, kind = RoomTask.Join) {
       const { confirmProfile } = get();
       const profile = readProfile(get()) && confirmProfile();
       const roomRepository = container.get("IRoomRepository");
-      const task = { kind: RoomTask.Join, target: code };
+      const task = { kind, target: code };
       const canGoOn = await _runTask(set, connection, task, async () => {
         if (!profile) {
           if (openPage) await openPage(code);

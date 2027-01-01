@@ -10,6 +10,7 @@ import { Input } from "~/client/shared/components/ui/input";
 import { useDictionary } from "~/client/shared/hooks/useDictionary";
 import { useApp } from "~/client/shared/stores/app";
 import { formatText } from "~/client/shared/utils/formatText";
+import { RoomTask } from "~/modules/rooms/client/app/entities/RoomTask";
 import { labelPlayer } from "~/modules/rooms/client/app/utils/players";
 import { Avatar } from "~/modules/rooms/client/components/Avatar";
 import { ProfileFields } from "~/modules/rooms/client/components/ProfileFields";
@@ -31,7 +32,9 @@ export function JoinForm({ code }: { code: string }) {
   const writePassword = useApp((state) => state.writePassword);
   const players = preview?.players ?? [];
   const emptySeats = players.filter(({ isOnline }) => !isOnline);
-  const isJoining = task !== undefined && task.target === undefined;
+  const isEntering = task?.kind === RoomTask.Join;
+  const isJoining = isEntering && task.target === undefined;
+  const joiningSeat = isEntering ? task.target : undefined;
   const isBack = emptySeats.some((seat) => isSameName(seat.name, name));
 
   return (
@@ -114,14 +117,14 @@ export function JoinForm({ code }: { code: string }) {
               <div className="flex flex-wrap gap-2">
                 {emptySeats.slice(0, ShownSeats).map((seat) => (
                   <Button
-                    aria-busy={task?.target === seat.name}
+                    aria-busy={joiningSeat === seat.name}
                     className="h-11! max-w-full rounded-xl px-3"
                     disabled={isRoomBusy}
                     key={seat.name}
                     onClick={() => void joinRoom(code, seat)}
                     variant="secondary"
                   >
-                    {task?.target === seat.name ? (
+                    {joiningSeat === seat.name ? (
                       <Spinner className="size-6.25!" />
                     ) : (
                       <Avatar className="text-xl" emoji={seat.emoji} />

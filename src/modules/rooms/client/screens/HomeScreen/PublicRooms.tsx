@@ -5,13 +5,16 @@ import { Button } from "~/client/shared/components/ui/button";
 import { useDictionary } from "~/client/shared/hooks/useDictionary";
 import { useApp } from "~/client/shared/stores/app";
 import { formatText } from "~/client/shared/utils/formatText";
+import { RoomTask } from "~/modules/rooms/client/app/entities/RoomTask";
 import { Avatar } from "~/modules/rooms/client/components/Avatar";
 
 export function PublicRooms({ onEnter }: { onEnter: (code: string) => void }) {
   const { home: t } = useDictionary();
   const rooms = useApp((state) => state.publicRooms);
   const isRoomBusy = useApp((state) => state.isRoomBusy);
-  const enteringCode = useApp((state) => state.runningTask?.target);
+  const task = useApp((state) => state.runningTask);
+  const enteringCode =
+    task?.kind === RoomTask.JoinListed ? task.target : undefined;
   const watchPublicRooms = useApp((state) => state.watchPublicRooms);
 
   useEffect(watchPublicRooms, [watchPublicRooms]);

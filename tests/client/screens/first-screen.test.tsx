@@ -187,3 +187,71 @@ test("a browser that cannot animate the theme just changes it", async () => {
   await user.click(await screen.findByRole("button", { name: "Dark" }));
   expect(document.documentElement.dataset.theme).toBe("dark");
 });
+
+function holdTurnstile() {
+  const answer = Promise.withResolvers<TurnstileResult>();
+  const turnstile = container.get("ITurnstileGateway");
+  vi.spyOn(turnstile, "getToken").mockReturnValueOnce(answer.promise);
+  return () =>
+    act(async () => answer.resolve({ status: TurnstileStatus.Cancelled }));
+}
+
+function findBusyButtons() {
+  return screen
+    .getAllByRole("button")
+    .filter((button) => button.getAttribute("aria-busy") === "true");
+}
+
+test("the way back waits while another room opens or the place is given up", async () => {
+  const { user, router } = await openApp("/");
+  await user.click(press("Play solo"));
+  await see("Solo match");
+  await router.navigate({ to: "/" });
+  await see("Your place is still there");
+  const cancel = holdTurnstile();
+  await user.click(press("Play solo"));
+  expect(press("Go back")).toBeDisabled();
+  await cancel();
+  expect(press("Go back")).toBeEnabled();
+
+  const answer = Promise.withResolvers<void>();
+  const repository = container.get("IRoomRepository");
+  vi.spyOn(repository, "giveUpSeat").mockReturnValueOnce(answer.promise);
+  await user.click(press("Give up your place"));
+  expect(press("Go back")).toBeDisabled();
+  await user.click(press("Go back"));
+  expect(router.state.location.pathname).toBe("/");
+  await act(async () => answer.resolve());
+  expect(screen.queryByText("Your place is still there")).toBeNull();
+});
+
+test("the way back opens the kept room", async () => {
+  const { user, router } = await openApp("/");
+  await user.click(press("Play solo"));
+  await see("Solo match");
+  const { pathname } = router.state.location;
+  await router.navigate({ to: "/" });
+  await see("Your place is still there");
+  await user.click(press("Go back"));
+  expect(await see("Solo match")).toBeVisible();
+  expect(router.state.location.pathname).toBe(pathname);
+});
+
+test("a listed room's code typed by hand spins only the button of the code", async () => {
+  const { user } = await openApp("/");
+  await see("Open rooms, anyone can enter");
+  const [listed] = screen.getAllByRole("button", { name: /^Enter: / });
+  if (!listed) throw new Error("No room is listed.");
+  const [room] = useApp.getState().publicRooms;
+  await user.type(screen.getByLabelText("Your name"), "Marina");
+  await user.type(screen.getByLabelText("Got a room code?"), room?.code ?? "");
+  const cancelCode = holdTurnstile();
+  await user.click(press("Enter"));
+  expect(findBusyButtons()).toEqual([press("Enter")]);
+  await cancelCode();
+  const cancelListed = holdTurnstile();
+  await user.click(listed);
+  expect(findBusyButtons()).toEqual([listed]);
+  await cancelListed();
+  expect(findBusyButtons()).toEqual([]);
+});

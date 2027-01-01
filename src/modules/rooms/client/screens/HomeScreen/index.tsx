@@ -1,4 +1,4 @@
-import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowRight, Play, Users, X } from "lucide-react";
 import { type SubmitEvent, useEffect } from "react";
 import { ErrorNote } from "~/client/shared/components/ErrorNote";
@@ -69,7 +69,7 @@ export function HomeScreen() {
             <h1 className="text-4xl leading-tight sm:text-5xl">{t.title}</h1>
             <p className="text-pretty text-fg-muted text-lg">{t.lead}</p>
           </div>
-          <KeptSeatCard />
+          <KeptSeatCard onReturn={(code) => void goTo(code)} />
           <form
             className="flex flex-col gap-4"
             onSubmit={(event) => {
@@ -110,7 +110,11 @@ export function HomeScreen() {
           </form>
           <CodeForm onEnter={(code) => void joinFromHome(code, goTo)} />
           <ErrorNote code={roomError} messages={errors} />
-          <PublicRooms onEnter={(code) => void joinFromHome(code, goTo)} />
+          <PublicRooms
+            onEnter={(code) =>
+              void joinFromHome(code, goTo, RoomTask.JoinListed)
+            }
+          />
         </div>
         <footer className="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-x-4 gap-y-1 text-fg-muted text-sm">
           <span>{t.free}</span>
@@ -122,7 +126,7 @@ export function HomeScreen() {
   );
 }
 
-function KeptSeatCard() {
+function KeptSeatCard({ onReturn }: { onReturn: (code: string) => void }) {
   const { home: t } = useDictionary();
   const seat = useApp((state) => state.keptSeat);
   const isRoomBusy = useApp((state) => state.isRoomBusy);
@@ -144,8 +148,8 @@ function KeptSeatCard() {
       </div>
       <Button
         className="h-12! rounded-xl px-4 text-base"
-        nativeButton={false}
-        render={<Link params={{ code }} to="/r/$code" />}
+        disabled={isRoomBusy}
+        onClick={() => onReturn(code)}
       >
         {t.keptAction}
         <ArrowRight />
@@ -153,7 +157,7 @@ function KeptSeatCard() {
       <Button
         aria-busy={isGivingUp}
         aria-label={t.keptGiveUp}
-        className="absolute -top-3 -right-3 size-7! rounded-full border-line-strong shadow-sm after:absolute after:-inset-2"
+        className="absolute -top-3 -right-3 size-7! rounded-full border-line-strong shadow-sm after:absolute after:-inset-x-2 after:-top-4 after:bottom-0"
         disabled={isRoomBusy}
         onClick={() => void giveUpKeptSeat()}
         size="icon"
@@ -169,12 +173,12 @@ function KeptSeatCard() {
 function CodeForm({ onEnter }: { onEnter: (code: string) => void }) {
   const { home: t } = useDictionary();
   const isRoomBusy = useApp((state) => state.isRoomBusy);
-  const task = useApp((state) => state.runningTask);
+  const taskKind = useApp((state) => state.runningTask?.kind);
   const typed = useApp((state) => state.codeDraft);
   const writeCode = useApp((state) => state.writeCode);
   const code = normalizeRoomCode(typed);
   const isValid = RoomCodePattern.test(code);
-  const isEntering = task?.kind === RoomTask.Join && task.target === code;
+  const isEntering = taskKind === RoomTask.Join;
 
   function join(event: SubmitEvent) {
     event.preventDefault();

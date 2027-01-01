@@ -1,4 +1,11 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
+import { container } from "~/client/shared/container";
+import { useApp } from "~/client/shared/stores/app";
+import { RoomTask } from "~/modules/rooms/client/app/entities/RoomTask";
+import {
+  type TurnstileResult,
+  TurnstileStatus,
+} from "~/modules/rooms/client/app/gateways/ITurnstileGateway";
 import { openRoom, press, see } from "~/tests/support/open-app";
 
 test("an invited player joins the friends already there", async () => {
@@ -42,4 +49,36 @@ test("typing the same name says the place is waiting", async () => {
   expect(screen.getByText("Welcome back!", { exact: false })).toBeVisible();
   await user.click(press("Take your place back"));
   expect(await see("4,424")).toBeVisible();
+});
+
+test("only a player who is joining sees a button spin, and only the one that was pressed", async () => {
+  const { user } = await openRoom("BACKS", "Take your place back");
+  const busy = () =>
+    screen
+      .getAllByRole("button")
+      .filter((button) => button.getAttribute("aria-busy") === "true");
+  for (const kind of [
+    RoomTask.GiveUpSeat,
+    RoomTask.Create,
+    RoomTask.PlaySolo,
+  ]) {
+    act(() => useApp.setState({ runningTask: { kind } }));
+    expect(busy()).toEqual([]);
+  }
+  act(() => useApp.setState({ runningTask: undefined }));
+
+  const turnstile = container.get("ITurnstileGateway");
+  const seat = press(/Irene/);
+  await user.clear(screen.getByLabelText("Your name"));
+  await user.type(screen.getByLabelText("Your name"), "Marina");
+  for (const button of [press("Join the room"), seat]) {
+    const answer = Promise.withResolvers<TurnstileResult>();
+    vi.spyOn(turnstile, "getToken").mockReturnValueOnce(answer.promise);
+    await user.click(button);
+    expect(busy()).toEqual([button]);
+    await act(async () =>
+      answer.resolve({ status: TurnstileStatus.Cancelled }),
+    );
+    expect(busy()).toEqual([]);
+  }
 });
