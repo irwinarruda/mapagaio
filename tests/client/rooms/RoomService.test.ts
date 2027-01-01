@@ -563,3 +563,54 @@ test("a seat given up without a connection stays on the first screen", async () 
     roomError: undefined,
   });
 });
+
+test("a seat given up late forgets its own room, and not the one entered meanwhile", async () => {
+  const answer = Promise.withResolvers<void>();
+  const { store } = await openRoom({ giveUpSeat: () => answer.promise });
+  const keptSeat = { code: "ABCDE", others: [] };
+  store.setState({ lastRoomCode: "ABCDE", keptSeat });
+  const givingUp = store.getState().giveUpKeptSeat();
+  store.getState().rememberRoom("OTHER");
+  answer.resolve();
+  await givingUp;
+  expect(store.getState()).toMatchObject({
+    keptSeat: undefined,
+    lastRoomCode: "OTHER",
+  });
+});
+
+test("whoever joins from the door waits without a gap until the room shows", async () => {
+  const { store, stream } = await openRoom({
+    previewRoom: vi.fn(async () => outside),
+  });
+  store.getState().loadPlayer();
+  store.getState().writeName("Irene");
+  expect(store.getState().seat).toBe(Seat.Outside);
+  const joining = store.getState().joinRoom("ABCDE");
+  const seen: boolean[] = [isRoomOpening(store.getState())];
+  store.subscribe((state) => seen.push(isRoomOpening(state)));
+  expect(await joining).toBe(true);
+  expect(store.getState()).toMatchObject({
+    seat: Seat.Inside,
+    room: undefined,
+    runningTask: undefined,
+  });
+  expect(new Set(seen)).toEqual(new Set([true]));
+  stream.handlers?.onRoom(createRoomDTO());
+  expect(isRoomOpening(store.getState())).toBe(false);
+});
+
+test("a stream refused right after joining leads back to the door", async () => {
+  vi.useFakeTimers();
+  const { store, stream } = await openRoom({
+    previewRoom: vi.fn(async () => outside),
+  });
+  store.getState().loadPlayer();
+  store.getState().writeName("Irene");
+  await store.getState().joinRoom("ABCDE");
+  stream.handlers?.onRefused();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(store.getState().seat).toBe(Seat.Outside);
+  expect(isRoomOpening(store.getState())).toBe(false);
+  vi.useRealTimers();
+});

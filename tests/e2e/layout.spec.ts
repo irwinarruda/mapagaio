@@ -173,3 +173,36 @@ test("who asked for less motion gets the new theme at once", async ({
   await page.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
+
+test("a tap anywhere on the way back never gives the place up", async ({
+  page,
+}) => {
+  await openHome(page);
+  await page.getByRole("button", { name: "Play solo" }).click();
+  await expect(page.getByText("Solo match")).toBeVisible();
+  await page.goBack();
+  const giveUp = page.getByRole("button", { name: "Give up your place" });
+  await expect(giveUp).toBeVisible();
+  await giveUp.scrollIntoViewIfNeeded();
+  const back = await page
+    .getByRole("button", { name: "Go back" })
+    .boundingBox();
+  if (!back) throw new Error("The way back is not there");
+  const reached = await giveUp.evaluate((button, { x, y, width, height }) => {
+    const hits = (left: number, top: number) =>
+      document.elementFromPoint(left, top) === button;
+    const taken = [];
+    for (let left = 0; left < width; left += 1) {
+      for (let top = 0; top < height; top += 1) {
+        if (hits(x + left, y + top)) taken.push([left, top]);
+      }
+    }
+    const area = getComputedStyle(button, "::after");
+    return {
+      taken,
+      size: [area.width, area.height].map(Number.parseFloat),
+    };
+  }, back);
+  expect(reached.taken).toEqual([]);
+  expect(Math.min(...reached.size)).toBeGreaterThanOrEqual(40);
+});
