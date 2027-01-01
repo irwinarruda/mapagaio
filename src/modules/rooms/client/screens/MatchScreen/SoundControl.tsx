@@ -22,10 +22,12 @@ export function SoundControl({ className }: { className: string }) {
   const heard = useApp(readHeardVolume);
   const chosen = useApp(({ isMuted, volume }) => (isMuted ? 0 : volume));
   const isVolumeOpen = useApp((state) => state.isVolumeOpen);
+  const hasSoundEffects = useApp((state) => state.hasSoundEffects);
   const toggleSound = useApp((state) => state.toggleSound);
   const changeVolume = useApp((state) => state.changeVolume);
   const openVolume = useApp((state) => state.openVolume);
   const closeVolume = useApp((state) => state.closeVolume);
+  const toggleSoundEffects = useApp((state) => state.toggleSoundEffects);
   const retrySound = useApp((state) => state.retrySound);
 
   function touchButton(event: FingerEvent) {
@@ -96,6 +98,19 @@ export function SoundControl({ className }: { className: string }) {
               {chosen}
             </span>
           </div>
+          <button
+            aria-checked={hasSoundEffects}
+            className="group/effects flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md text-sm"
+            onClick={toggleSoundEffects}
+            onPointerUp={giveKeysBack}
+            role="switch"
+            type="button"
+          >
+            {t.soundEffects}
+            <span className="flex w-9 rounded-full bg-line-control p-0.5 transition-colors group-aria-checked/effects:bg-primary">
+              <span className="size-4 rounded-full bg-surface transition-transform group-aria-checked/effects:translate-x-4" />
+            </span>
+          </button>
           <p className="hidden max-w-44 pb-2 text-fg-muted text-xs supports-[-webkit-touch-callout:none]:block">
             {t.volumeOnApple}
           </p>

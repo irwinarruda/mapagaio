@@ -9,6 +9,7 @@ function findSound(page: Page) {
   return {
     button: page.getByRole("button", { name: /^(Mute|Unmute)$/ }),
     panel: page.getByTestId("volume"),
+    effects: page.getByRole("switch", { name: "Sound effects" }),
     slider: page.getByRole("slider", { name: "Volume" }),
     video: page.frameLocator("iframe").locator("body"),
   };
@@ -58,7 +59,7 @@ test("a mouse finds the volume over the sound button, and gives the keys back", 
 }) => {
   test.skip(isMobile, "A phone has no mouse");
   await openRound(page);
-  const { button, panel, slider, video } = findSound(page);
+  const { button, effects, panel, slider, video } = findSound(page);
   await expect(panel).toHaveCSS("opacity", "0");
   await button.hover();
   await expect(panel).toHaveCSS("opacity", "1");
@@ -67,6 +68,9 @@ test("a mouse finds the volume over the sound button, and gives the keys back", 
   await slider.click({ position: { x: box.width / 4, y: box.height / 2 } });
   await expect(video).toContainText(/volume (1\d|2\d|3\d)$/);
   await expect(panel).toHaveCSS("opacity", "1");
+  await effects.click();
+  await expect(effects).not.toBeChecked();
+  await expect(video).toContainText(/volume (1\d|2\d|3\d)$/);
   await page.keyboard.press("m");
   await expect(
     page.locator("[data-testid=match-map][data-mode=open]"),
@@ -83,7 +87,7 @@ test("a finger opens the volume without muting, mutes with a second tap, and clo
 }) => {
   test.skip(!isMobile, "A computer has no finger");
   await openRound(page);
-  const { button, panel, slider, video } = findSound(page);
+  const { button, effects, panel, slider, video } = findSound(page);
   await expect(video).toContainText("volume 100");
   await expect(panel).toHaveCSS("opacity", "0");
   await button.tap();
@@ -96,6 +100,10 @@ test("a finger opens the volume without muting, mutes with a second tap, and clo
   await slider.tap({ position: { x: box.width / 4, y: box.height / 2 } });
   await expect(video).toContainText(/volume (1\d|2\d|3\d)$/);
   await expect(panel).toHaveCSS("opacity", "1");
+  await effects.tap();
+  await expect(effects).not.toBeChecked();
+  await expect(panel).toHaveCSS("opacity", "1");
+  await expect(video).toContainText(/volume (1\d|2\d|3\d)$/);
   await button.tap();
   await expect(video).toContainText("muted");
   await expect(panel).toHaveCSS("opacity", "1");

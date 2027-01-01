@@ -2,7 +2,6 @@ import type * as GameSounds from "~/modules/rooms/client/app/utils/gameSounds";
 import { Taps } from "~/modules/rooms/client/app/utils/taps";
 import type { IGameSoundGateway } from "./IGameSoundGateway";
 
-const LeadSeconds = 0.02;
 const VolumeSlideSeconds = 0.01;
 const FadeMs = 100;
 const PatienceMs = 1_000;
@@ -36,20 +35,12 @@ export class BrowserGameSoundGateway implements IGameSoundGateway {
     this.slideTo(volume / 100);
   }
 
-  async playStartChime(volume: number) {
-    const { audio } = this;
-    if (!audio) return 0;
-    const speaker = this.openSpeaker(audio, volume);
-    await Promise.race([
-      Promise.all([this.load(), this.waking]),
-      new Promise((resolve) => setTimeout(resolve, PatienceMs)),
-    ]);
-    const { sounds } = this;
-    const isStale = speaker !== this.speaker;
-    if (!sounds || isStale || audio.state !== "running") return 0;
-    const { StartChime } = sounds;
-    StartChime.play(openCue(audio, speaker, StartChime.volume));
-    return (LeadSeconds + StartChime.seconds) * 1000;
+  playStartChime(volume: number) {
+    return this.playOpening(volume, ({ StartChime }) => StartChime);
+  }
+
+  playCountdown(volume: number) {
+    return this.playOpening(volume, ({ Countdown }) => Countdown);
   }
 
   playClockTick(volume: number, secondsLeft: number) {
@@ -57,7 +48,7 @@ export class BrowserGameSoundGateway implements IGameSoundGateway {
     if (!sounds) void this.load();
     if (!sounds || audio?.state !== "running") return;
     const speaker = this.openSpeaker(audio, volume);
-    const { ClockTick } = sounds;
+    const { ClockTick, openCue } = sounds;
     ClockTick.play(openCue(audio, speaker, ClockTick.volume), secondsLeft);
   }
 
@@ -68,6 +59,25 @@ export class BrowserGameSoundGateway implements IGameSoundGateway {
     this.speaker = undefined;
     const fadeMs = audio?.state === "running" ? FadeMs : 0;
     setTimeout(() => speaker.disconnect(), fadeMs);
+  }
+
+  private async playOpening(
+    volume: number,
+    choose: (sounds: typeof GameSounds) => GameSounds.Opening,
+  ) {
+    const { audio } = this;
+    if (!audio) return 0;
+    const speaker = this.openSpeaker(audio, volume);
+    await Promise.race([
+      Promise.all([this.load(), this.waking]),
+      new Promise((resolve) => setTimeout(resolve, PatienceMs)),
+    ]);
+    const { sounds } = this;
+    const isStale = speaker !== this.speaker;
+    if (!sounds || isStale || audio.state !== "running") return 0;
+    const opening = choose(sounds);
+    opening.play(sounds.openCue(audio, speaker, opening.volume));
+    return opening.seconds * 1000;
   }
 
   private async fetchSounds() {
@@ -97,8 +107,12 @@ export class BrowserGameSoundGateway implements IGameSoundGateway {
 
   private openSpeaker(audio: AudioContext, volume: number) {
     this.setVolume(volume);
-    this.speaker ??= openGain(audio, audio.destination, volume / 100);
-    return this.speaker;
+    if (this.speaker) return this.speaker;
+    const speaker = audio.createGain();
+    speaker.gain.value = volume / 100;
+    speaker.connect(audio.destination);
+    this.speaker = speaker;
+    return speaker;
   }
 
   private slideTo(gain: number) {
@@ -106,16 +120,4 @@ export class BrowserGameSoundGateway implements IGameSoundGateway {
     if (!audio) return;
     speaker?.gain.setTargetAtTime(gain, audio.currentTime, VolumeSlideSeconds);
   }
-}
-
-function openGain(audio: AudioContext, to: AudioNode, level: number) {
-  const gain = audio.createGain();
-  gain.gain.value = level;
-  gain.connect(to);
-  return gain;
-}
-
-function openCue(audio: AudioContext, speaker: GainNode, level: number) {
-  const out = openGain(audio, speaker, level);
-  return { audio, out, at: audio.currentTime + LeadSeconds };
 }

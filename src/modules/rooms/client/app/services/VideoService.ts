@@ -87,6 +87,7 @@ export const createVideoService: ServiceCreator<VideoService> = (set, get) => {
       };
       if (session.player) {
         session.resumingMs = ResumeMs;
+        if (_isOpening(get())) session.player.mute();
         session.player.load(round);
         session.player.setSpeed(1);
         return;
@@ -293,7 +294,7 @@ function _hear(
   set: SetOwn<VideoService>,
   get: () => AppServices,
   session: VideoSession,
-  sound: Sound,
+  sound: Partial<Sound>,
 ) {
   const { saveSound } = get();
   set({ isSoundRefused: false });
@@ -329,9 +330,9 @@ function _playAgain(
 }
 
 function _canBeHeard(get: () => AppServices, { watched }: VideoSession) {
-  return watched.playedMs >= TitleMs / 2 && !_isChiming(get());
+  return watched.playedMs >= TitleMs / 2 && !_isOpening(get());
 }
 
-function _isChiming({ startChimeEndsAt }: AppServices) {
-  return Date.now() < startChimeEndsAt;
+function _isOpening({ openingEndsAt }: AppServices) {
+  return Date.now() < openingEndsAt;
 }

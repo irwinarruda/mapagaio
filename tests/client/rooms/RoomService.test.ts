@@ -46,7 +46,12 @@ async function openRoom(
   container.register("IRoomStreamGateway", stream);
   container.register("ITurnstileGateway", gateway);
   container.register("IPlayerGateway", {
-    load: () => ({ isMuted: false, volume: 100, soloBest: 0 }),
+    load: () => ({
+      isMuted: false,
+      volume: 100,
+      soloBest: 0,
+      hasSoundEffects: true,
+    }),
     save: vi.fn(),
   });
   container.register("IGameSoundGateway", createGameSounds());
