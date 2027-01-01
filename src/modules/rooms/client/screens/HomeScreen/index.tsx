@@ -1,6 +1,10 @@
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import {
+  lazyRouteComponent,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { ArrowRight, Play, Users, X } from "lucide-react";
-import { type SubmitEvent, useEffect } from "react";
+import { type SubmitEvent, Suspense, useEffect } from "react";
 import { ErrorNote } from "~/client/shared/components/ErrorNote";
 import { LegalLinks } from "~/client/shared/components/LegalLinks";
 import { Logo } from "~/client/shared/components/Logo";
@@ -22,6 +26,8 @@ import { HomeMap } from "./HomeMap";
 import { PublicRooms } from "./PublicRooms";
 
 const ShownPlayers = 3;
+const GuideId = "how-it-works";
+const HomeGuide = lazyRouteComponent(() => import("./HomeGuide"), "HomeGuide");
 
 export function HomeScreen() {
   const { home: t, lobby, errors } = useDictionary();
@@ -118,10 +124,21 @@ export function HomeScreen() {
         </div>
         <footer className="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-x-4 gap-y-1 text-fg-muted text-sm">
           <span>{t.free}</span>
-          <LegalLinks />
+          <div className="flex items-center gap-3">
+            <a
+              className="rounded-sm hover:text-fg hover:underline hover:underline-offset-4"
+              href={`#${GuideId}`}
+            >
+              {t.howItWorks}
+            </a>
+            <LegalLinks />
+          </div>
         </footer>
       </main>
       <HomeMap />
+      <Suspense>
+        <HomeGuide id={GuideId} />
+      </Suspense>
     </div>
   );
 }

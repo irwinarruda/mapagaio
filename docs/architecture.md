@@ -106,6 +106,18 @@ The app reads its data with `zod/mini`, which does the same work as `zod` in a t
 
 `bun run gates` fails when a page grows 5% past `infra/quality-gates/budgets.ts`. When a page gets smaller, the number there goes down with it, or the next growth would go unseen.
 
+The guide under the first screen comes whole from the server, and its code arrives after the form can be used. It has its own two dictionaries, `home-guide.en.json` and `home-guide.pt-BR.json`. In `en.json` and `pt-BR.json` every page would carry them, an invitation included.
+
+## What a search engine sees
+
+**Each language has an address.** `/` follows the visitor: the saved choice, then the browser's language, then Portuguese. Google's crawler sends neither a cookie nor a language, so at `/` it only ever reads Portuguese. `/en` is the same screen in English for whoever has chosen nothing, and it is the page a search in English can find. The two name each other with `hreflang`, in the page and in `public/sitemap.xml`, and the canonical address is always that of the language on the screen.
+
+**The guide under the first screen is there to be read and to be found.** The form alone has too few words for a search engine to know what the game is. It is drawn by the server, below the fold, so the first screen stays the form.
+
+**A room is never in a search.** Its page says `noindex`. `robots.txt` must not refuse `/r/`, or a crawler would never open the page to read that. It refuses `/api/`, because the list of open rooms has the names of players, and a crawler that runs the page would index them.
+
+`siteHead.ts` writes these tags, and the picture that a shared link shows, which an invitation has too. The address `https://mapagaio.com` is fixed there, in `robots.txt` and in the sitemap: a copy of the game on another domain changes the three.
+
 ## The map never loads when it opens
 
 There is one map for the whole match, always drawn at the size of the screen. The small map is that same map scaled down and clipped with CSS. Opening it only changes the scale and the clip, so its tiles, its pin and its labels are already there. The credit in its corner is the one thing that would be too small to read, so the small map has its own, "© OpenStreetMap", and the full one is back when the map opens. A map that really changed size would have to fetch tiles at the moment the player wants to look at it.

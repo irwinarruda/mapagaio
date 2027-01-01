@@ -1,0 +1,6 @@
+# Rooms (/r/) are not listed here on purpose: they say "noindex" themselves,
+# and a crawler has to open a page to read that.
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://mapagaio.com/sitemap.xml

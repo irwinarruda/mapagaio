@@ -7,6 +7,10 @@ export type Scene = {
 
 export const Scenes = {
   home: { path: "/", waitFor: "Where in the world is this?", hasMap: true },
+  "home-guide": {
+    path: "/en#how-it-works",
+    waitFor: "Guess the city or the country from a real video",
+  },
   terms: { path: "/terms", waitFor: "Terms of use" },
   privacy: { path: "/privacy", waitFor: "Privacy" },
   "lobby-host": { path: "/r/LOBBY", waitFor: "Start match" },

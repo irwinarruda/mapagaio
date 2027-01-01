@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Mapagaio · Adivinhe onde no mundo é o vídeo",
-    "description": "Um jogo de geografia de graça. Veja uma rua em algum lugar do mundo, coloque seu pino no mapa e descubra quão perto você chegou. Sozinho ou com amigos, sem conta."
+    "title": "Mapagaio · Jogo de geografia: adivinhe a cidade pelo vídeo",
+    "description": "Jogo de geografia online e grátis com vídeos reais. Veja uma rua, adivinhe a cidade ou o país e coloque seu pino no mapa. Sozinho ou com amigos, sem conta."
   },
   "notFound": {
     "title": "Esta página não está no mapa",
@@ -38,6 +38,7 @@
     "keptAction": "Voltar",
     "keptGiveUp": "Abrir mão do lugar",
     "free": "De graça, sem conta e sem anúncios.",
+    "howItWorks": "Como funciona",
     "mapLabel": "Mapa do mundo com os pinos dos jogadores",
     "publicRooms": "Salas abertas, qualquer pessoa pode entrar",
     "roomOf": "Sala de {name}",

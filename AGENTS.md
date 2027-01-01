@@ -26,5 +26,5 @@ A change to a screen also needs eyes on it: `bun run screens` leaves every scree
 - YouTube refuses to play in a browser that automation launched. The screenshot script opens an ordinary Chrome and connects to it.
 - Rooms live in memory, so a deploy ends every match. [docs/hosting.md](docs/hosting.md) has what that asks of a host.
 - Colors come from [Folha](https://github.com/irwinarruda/folha-theme) and marks from irwin-ui, copied here exactly as those projects deliver them: `folha.css`, `folha-tailwind.css` as `theme.css`, and only the marks that `Logo.tsx` names, the one file that knows them (`favicon.ico` goes to `public/`). To change one, change it there and copy it again; never edit it here.
-- Every text is in `en.json` and `pt-BR.json`, with every accent.
+- Every text is in `en.json` and `pt-BR.json`, with every accent. The guide of the first page has its own pair, `home-guide.*.json`, so no page waits for it.
 - Commits follow Conventional Commits, without a co-author trailer.

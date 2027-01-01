@@ -2,6 +2,7 @@ import { index, rootRoute, route } from "@tanstack/virtual-file-routes";
 
 export const routes = rootRoute("client/routes/__root.tsx", [
   index("modules/rooms/client/routes/index.tsx"),
+  route("/en", "modules/rooms/client/routes/en.tsx"),
   route("/terms", "client/routes/terms.tsx"),
   route("/privacy", "client/routes/privacy.tsx"),
   route("/r/$code", "modules/rooms/client/routes/r/$code.tsx"),

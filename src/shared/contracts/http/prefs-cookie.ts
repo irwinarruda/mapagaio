@@ -1,4 +1,4 @@
-import { Locale } from "~/shared/domain/prefs";
+import { HomePaths, Locale } from "~/shared/domain/prefs";
 import { PrefsDTO } from "./prefs";
 
 export const DefaultPrefs = PrefsDTO.parse({
@@ -16,10 +16,11 @@ function readCookie(header: string, name: string) {
 export function resolvePrefs(
   cookieHeader: string,
   acceptedLanguages = "",
+  path = "",
 ): PrefsDTO {
   const detected: PrefsDTO = {
     ...DefaultPrefs,
-    locale: detectLocale(acceptedLanguages),
+    locale: detectLocale(acceptedLanguages, path),
   };
   try {
     const rawPrefs = readCookie(cookieHeader, PrefsCookieName);
@@ -31,7 +32,8 @@ export function resolvePrefs(
   }
 }
 
-function detectLocale(acceptedLanguages: string): Locale {
+function detectLocale(acceptedLanguages: string, path: string): Locale {
+  if (path === HomePaths[Locale.English]) return Locale.English;
   const [first = ""] = acceptedLanguages.split(",");
   if (!first.trim()) return DefaultPrefs.locale;
   const isPortuguese = first.trim().toLowerCase().startsWith("pt");
