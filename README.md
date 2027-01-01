@@ -11,6 +11,8 @@
   <img src="https://img.shields.io/badge/English%20%C2%B7%20Portugu%C3%AAs-E8EAE4?labelColor=111418" alt="In English and Portuguese">
 </p>
 
+<h3 align="center"><a href="https://mapagaio.com/en">Play at mapagaio.com</a></h3>
+
 <p align="center">
   <a href="#how-a-round-goes">How a round goes</a> ·
   <a href="#what-you-get">What you get</a> ·

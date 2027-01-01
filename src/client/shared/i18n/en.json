@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Mapagaio · Guess where in the world the video is",
-    "description": "A free geography game. Watch a street somewhere in the world, drop your pin on the map and find out how close you got. Alone or with friends, no account."
+    "title": "Mapagaio · Guess the city from a video, free geography game",
+    "description": "Free online geography game with real videos. Watch a street, guess the city or country and drop your pin on the map. Alone or with friends, no account."
   },
   "notFound": {
     "title": "This page isn't on the map",
@@ -38,6 +38,7 @@
     "keptAction": "Go back",
     "keptGiveUp": "Give up your place",
     "free": "Free, no account, no ads.",
+    "howItWorks": "How it works",
     "mapLabel": "World map with players' pins",
     "publicRooms": "Open rooms, anyone can enter",
     "roomOf": "{name}'s room",

@@ -14,6 +14,10 @@ export function getDictionary(locale: Locale = Locale.Portuguese): Dictionary {
   return Dictionaries[locale];
 }
 
+export function getRouteLocale(match: { context: unknown }): Locale {
+  return (match.context as Partial<PrefsDTO>).locale ?? Locale.Portuguese;
+}
+
 export function getRouteDictionary(match: { context: unknown }): Dictionary {
-  return getDictionary((match.context as Partial<PrefsDTO>).locale);
+  return getDictionary(getRouteLocale(match));
 }

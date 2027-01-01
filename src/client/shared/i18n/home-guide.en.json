@@ -1,0 +1,45 @@
+{
+  "title": "Guess the city or the country from a real video",
+  "lead": "Mapagaio is a free geography game that runs in the browser. Instead of a photo, each round plays a real video: a walk down a street, a drive or a drone flight, somewhere in the world. Look for clues and work out where it was filmed.",
+  "steps": [
+    {
+      "title": "Watch the video",
+      "body": "Signs, the side of the road, the plants, the light and the language people speak all give the place away."
+    },
+    {
+      "title": "Drop your pin on the map",
+      "body": "Open the world map, pick the spot and confirm. You can move the pin until you do."
+    },
+    {
+      "title": "See who was closest",
+      "body": "The map shows the real place and everyone's pin. The closer you land, the more you score, up to 5,000 points a round."
+    }
+  ],
+  "waysTitle": "Play it your way",
+  "ways": [
+    "Alone, or with up to 50 people in one room. Send the link and everyone plays on their own phone or computer.",
+    "The whole world, one continent or one country, with more than 800 videos in over 200 countries and territories.",
+    "From 1 to 20 rounds, against the clock or with no time limit.",
+    "Walks, drives or drone flights, by day or by night. In hardcore, the video just plays, with no controls."
+  ],
+  "questionsTitle": "Questions",
+  "questions": [
+    {
+      "title": "Is Mapagaio free?",
+      "body": "Yes. There is no account, nothing to install and no subscription, and Mapagaio shows no ads of its own."
+    },
+    {
+      "title": "Is it like GeoGuessr?",
+      "body": "The idea is the same: look at a place and guess where it is on the map. Here you watch a video, with its movement and its sound, instead of exploring street photos. Mapagaio is an independent project, not affiliated with GeoGuessr."
+    },
+    {
+      "title": "How do I play with friends?",
+      "body": "Create a room and send the link, or read out its five letters. Your friends type a name and they are in."
+    },
+    {
+      "title": "What does Mapagaio mean?",
+      "body": "It joins two Portuguese words: mapa, map, and papagaio, parrot. That is why the pin in the logo is a parrot."
+    }
+  ],
+  "otherLanguage": "Jogar em português"
+}

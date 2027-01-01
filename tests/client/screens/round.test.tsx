@@ -262,7 +262,7 @@ test("the match speaks Portuguese too", async () => {
   expect(document.title).toBe("4 na sala · Mapagaio");
   await user.click(press("Sair"));
   expect(await see("Onde no mundo é isso?")).toBeVisible();
-  expect(document.title).toContain("Adivinhe onde no mundo");
+  expect(document.title).toContain("adivinhe a cidade pelo vídeo");
 });
 
 test("the reveal says what the points are out of, and what speed added", async () => {

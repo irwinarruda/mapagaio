@@ -1,0 +1,45 @@
+{
+  "title": "Adivinhe a cidade ou o país por um vídeo real",
+  "lead": "O Mapagaio é um jogo de geografia grátis que roda no navegador. Em vez de uma foto, cada rodada mostra um vídeo real: uma caminhada por uma rua, um passeio de carro ou um voo de drone, em algum lugar do mundo. Procure pistas e descubra onde ele foi filmado.",
+  "steps": [
+    {
+      "title": "Veja o vídeo",
+      "body": "As placas, o lado da rua, as plantas, a luz e o idioma que as pessoas falam entregam o lugar."
+    },
+    {
+      "title": "Coloque seu pino no mapa",
+      "body": "Abra o mapa do mundo, escolha o ponto e confirme. Até lá, você pode mudar o pino de lugar."
+    },
+    {
+      "title": "Veja quem chegou mais perto",
+      "body": "O mapa mostra o lugar de verdade e o pino de cada um. Quanto mais perto, mais pontos, até 5.000 por rodada."
+    }
+  ],
+  "waysTitle": "Jogue do seu jeito",
+  "ways": [
+    "Sozinho ou com até 50 pessoas em uma sala. Mande o link e cada um joga no próprio celular ou computador.",
+    "O mundo inteiro, um continente ou um país, com mais de 800 vídeos em mais de 200 países e territórios.",
+    "De 1 a 20 rodadas, contra o relógio ou sem limite de tempo.",
+    "A pé, de carro ou de drone, de dia ou de noite. No hardcore, o vídeo só corre, sem controles."
+  ],
+  "questionsTitle": "Perguntas",
+  "questions": [
+    {
+      "title": "O Mapagaio é grátis?",
+      "body": "Sim. Não precisa de conta, não tem nada para instalar nem assinatura, e o Mapagaio não mostra anúncios próprios."
+    },
+    {
+      "title": "É parecido com o GeoGuessr?",
+      "body": "A ideia é a mesma: olhar um lugar e adivinhar onde ele fica no mapa. Aqui você vê um vídeo, com movimento e som, em vez de explorar fotos de ruas. O Mapagaio é um projeto independente, sem ligação com o GeoGuessr."
+    },
+    {
+      "title": "Como jogo com meus amigos?",
+      "body": "Crie uma sala e mande o link, ou diga as cinco letras do código. Seus amigos digitam um nome e já estão dentro."
+    },
+    {
+      "title": "O que quer dizer Mapagaio?",
+      "body": "É a junção de mapa e papagaio. Por isso o pino do logo é um papagaio."
+    }
+  ],
+  "otherLanguage": "Play in English"
+}

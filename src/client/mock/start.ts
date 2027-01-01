@@ -4,12 +4,13 @@ import { resolvePrefs } from "~/shared/contracts/http/prefs-cookie";
 export const ServerPathPrefixes = ["/api/"];
 
 const prefsMiddleware = createMiddleware({ type: "request" }).server(
-  async ({ next, request: { headers } }) =>
+  async ({ next, pathname, request: { headers } }) =>
     next({
       context: {
         prefs: resolvePrefs(
           headers.get("cookie") ?? "",
           headers.get("accept-language") ?? "",
+          pathname,
         ),
       },
     }),

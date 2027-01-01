@@ -8,12 +8,16 @@ import {
 import { useDictionary } from "~/client/shared/hooks/useDictionary";
 import { usePageTitle } from "~/client/shared/hooks/usePageTitle";
 import { getRouteDictionary } from "~/client/shared/i18n/dictionary";
+import { describeAddress } from "~/client/shared/utils/siteHead";
 
 export const Route = createFileRoute("/privacy")({
   head({ match }) {
     const { privacy } = getRouteDictionary(match);
+    const address = describeAddress("/privacy");
     return {
+      ...address,
       meta: [
+        ...address.meta,
         { title: `${privacy.title} · Mapagaio` },
         { name: "description", content: privacy.lead },
       ],

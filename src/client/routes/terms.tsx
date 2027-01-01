@@ -9,12 +9,16 @@ import {
 import { useDictionary } from "~/client/shared/hooks/useDictionary";
 import { usePageTitle } from "~/client/shared/hooks/usePageTitle";
 import { getRouteDictionary } from "~/client/shared/i18n/dictionary";
+import { describeAddress } from "~/client/shared/utils/siteHead";
 
 export const Route = createFileRoute("/terms")({
   head({ match }) {
     const { terms } = getRouteDictionary(match);
+    const address = describeAddress("/terms");
     return {
+      ...address,
       meta: [
+        ...address.meta,
         { title: `${terms.title} · Mapagaio` },
         { name: "description", content: terms.lead },
       ],

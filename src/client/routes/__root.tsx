@@ -16,6 +16,7 @@ import { usePrefs } from "~/client/shared/hooks/usePrefs";
 import { getRouteDictionary } from "~/client/shared/i18n/dictionary";
 import { useApp } from "~/client/shared/stores/app";
 import tailwindHref from "~/client/shared/styles/tailwind.css?url";
+import { ShareMeta } from "~/client/shared/utils/siteHead";
 import { RoomProgress } from "~/modules/rooms/client/components/RoomProgress";
 import type { PrefsDTO } from "~/shared/contracts/http/prefs";
 import {
@@ -25,6 +26,7 @@ import {
 import { Theme } from "~/shared/domain/prefs";
 
 type PrefsRouteContext = {
+  location: { pathname: string };
   serverContext?: {
     prefs?: PrefsDTO;
     postHogToken?: string;
@@ -57,6 +59,7 @@ function readMeta(name: string) {
 }
 
 function resolveRoutePrefs({
+  location,
   serverContext,
 }: PrefsRouteContext): RootRouteContext {
   if (serverContext?.prefs) {
@@ -68,7 +71,7 @@ function resolveRoutePrefs({
   }
   if (typeof document !== "undefined") {
     return {
-      ...resolvePrefs(document.cookie, navigator.language),
+      ...resolvePrefs(document.cookie, navigator.language, location.pathname),
       postHogToken: readMeta("posthog-token"),
       turnstileSiteKey: readMeta("turnstile-site-key"),
     };
@@ -95,6 +98,7 @@ export const Route = createRootRoute({
         { name: "description", content: meta.description },
         { property: "og:title", content: meta.title },
         { property: "og:description", content: meta.description },
+        ...ShareMeta,
         { name: "color-scheme", content: "light dark" },
       ],
       links: [{ rel: "stylesheet", href: tailwindHref }, ...IconLinks],
