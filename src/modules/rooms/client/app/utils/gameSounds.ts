@@ -4,6 +4,12 @@ export type Cue = {
   at: number;
 };
 
+export type Opening = {
+  volume: number;
+  seconds: number;
+  play(cue: Cue): void;
+};
+
 type Shape = {
   delay?: number;
   attack?: number;
@@ -18,10 +24,14 @@ type Chord = Shape & { notes: number[]; brightness: number; tremble?: number };
 type Bell = { delay: number; note: number; fade: number; level: number };
 type Tick = { lift: number; level: number };
 
+const LeadSeconds = 0.02;
 const Silence = 0.0001;
 const UrgentSeconds = 10;
 const FinalSeconds = 5;
 const HallSeconds = 2.4;
+const SmallHallSeconds = 0.9;
+const BeepSeconds = 0.6;
+const BeepLevels = [0.7, 0.8, 0.9];
 const HallShare = 0.45;
 
 const noises = new WeakMap<BaseAudioContext, AudioBuffer>();
@@ -71,12 +81,52 @@ export const StartChime = {
   },
 };
 
+export const Countdown = {
+  volume: 0.19,
+  seconds: 2.7,
+  play(cue: Cue) {
+    const hall = openHall(cue, SmallHallSeconds);
+    for (const [index, level] of BeepLevels.entries()) {
+      const delay = index * BeepSeconds;
+      const beep = { delay, attack: 0.025, hold: 0.09, fade: 0.32 };
+      playTone(hall, { ...beep, from: toPitch(0), level });
+      playTone(hall, { ...beep, from: toPitch(12), level: level * 0.14 });
+    }
+    const delay = BeepLevels.length * BeepSeconds;
+    for (const [note, level] of [
+      [5, 0.72],
+      [9, 0.2],
+      [17, 0.16],
+    ] as const) {
+      playTone(hall, {
+        delay,
+        attack: 0.03,
+        hold: 0.16,
+        fade: 0.7,
+        from: toPitch(note),
+        level,
+      });
+    }
+  },
+};
+
 export const ClockTick = {
   volume: 0.7,
   play(cue: Cue, secondsLeft: number) {
     tickMetal(cue, chooseTick(secondsLeft));
   },
 };
+
+export function openCue(
+  audio: BaseAudioContext,
+  speaker: AudioNode,
+  volume: number,
+): Cue {
+  const out = audio.createGain();
+  out.gain.value = volume;
+  out.connect(speaker);
+  return { audio, out, at: audio.currentTime + LeadSeconds };
+}
 
 function chooseTick(secondsLeft: number): Tick {
   const isBetweenSeconds = !Number.isInteger(secondsLeft);
@@ -113,8 +163,8 @@ function tickMetal(cue: Cue, { lift, level }: Tick) {
   }
 }
 
-function openHall({ audio, out, at }: Cue): Cue {
-  const length = audio.sampleRate * HallSeconds;
+function openHall({ audio, out, at }: Cue, seconds = HallSeconds): Cue {
+  const length = audio.sampleRate * seconds;
   const echoes = audio.createBuffer(2, length, audio.sampleRate);
   for (const channel of [0, 1]) {
     fillNoise(echoes.getChannelData(channel), (share) => (1 - share) ** 4);

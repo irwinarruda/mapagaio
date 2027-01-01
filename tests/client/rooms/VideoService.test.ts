@@ -15,6 +15,7 @@ import {
 import { RoomPhase, VideoStatus } from "~/modules/rooms/domain/room-phase";
 import {
   chimeMs,
+  countdownMs,
   createGameSounds,
   createRoomDTO,
   openRound,
@@ -48,7 +49,12 @@ async function openVideo(
   } satisfies VideoPlayer;
   const reportVideo = vi.fn(async () => {});
   container.register("IPlayerGateway", {
-    load: () => ({ isMuted: false, volume: 100, soloBest: 0 }),
+    load: () => ({
+      isMuted: false,
+      volume: 100,
+      soloBest: 0,
+      hasSoundEffects: true,
+    }),
     save,
   });
   container.register("IVideoPlayerGateway", { open: async () => player });
@@ -184,7 +190,7 @@ test("each round asks for the sound again, and has its own three retries", async
 test("a tap during the chime uses no retry, and the next one is heard at once", async () => {
   const { player, store } = await openRefused();
   player.unmute.mockClear();
-  store.setState({ startChimeEndsAt: Date.now() + chimeMs });
+  store.setState({ openingEndsAt: Date.now() + chimeMs });
   for (let tap = 0; tap < 5; tap += 1) store.getState().retrySound();
   expect(store.getState().isSoundRefused).toBe(true);
   vi.advanceTimersByTime(chimeMs);
@@ -277,7 +283,7 @@ test("the volume waits for the title, then follows the slider", async () => {
 
 test("the video is heard only after the chime that opens the match", async () => {
   const { player, store } = await openVideo(Playback.Playing);
-  store.setState({ startChimeEndsAt: Date.now() + chimeMs });
+  store.setState({ openingEndsAt: Date.now() + chimeMs });
   vi.advanceTimersByTime(3_500);
   expect(store.getState().picture).toBe(Picture.Playing);
   store.getState().changeVolume(40);
@@ -285,6 +291,21 @@ test("the video is heard only after the chime that opens the match", async () =>
   expect(player.unmute).not.toHaveBeenCalled();
   vi.advanceTimersByTime(500);
   expect(player.unmute).toHaveBeenCalledExactlyOnceWith(40);
+});
+
+test("the next round mutes a video that was heard, until its countdown ends", async () => {
+  const { player, store } = await openVideo(Playback.Playing);
+  vi.advanceTimersByTime(3_000);
+  expect(player.unmute).toHaveBeenCalledOnce();
+  expect(player.mute).not.toHaveBeenCalled();
+  store.setState({ openingEndsAt: Date.now() + countdownMs });
+  await store.getState().showVideo(host, "");
+  expect(player.mute).toHaveBeenCalledBefore(player.load);
+  vi.advanceTimersByTime(2_500);
+  expect(player.unmute).toHaveBeenCalledOnce();
+  vi.advanceTimersByTime(250);
+  expect(player.unmute).toHaveBeenCalledTimes(2);
+  expect(store.getState().isSoundRefused).toBe(false);
 });
 
 test("the sound button and the volume are the ones of the game's sounds too", async () => {

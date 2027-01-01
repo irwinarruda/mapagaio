@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { container } from "~/client/shared/container";
+import type { IPlayerGateway } from "~/modules/rooms/client/app/gateways/IPlayerGateway";
 import type { RoomDTO } from "~/modules/rooms/contracts/http/room";
 import { RoomPhase } from "~/modules/rooms/domain/room-phase";
 import {
   chimeMs,
+  countdownMs,
   createGameSounds,
   createRoomDTO,
   createRoomRepository,
@@ -22,12 +24,18 @@ const lastSeconds = [...range(30, 5), ...[4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5]];
 async function openMatch() {
   const sounds = createGameSounds();
   const stream = new ManualRoomStream();
+  const save = vi.fn<IPlayerGateway["save"]>();
   container.register("IGameSoundGateway", sounds);
   container.register("IRoomRepository", createRoomRepository());
   container.register("IRoomStreamGateway", stream);
   container.register("IPlayerGateway", {
-    load: () => ({ isMuted: false, volume: 60, soloBest: 0 }),
-    save: () => {},
+    load: () => ({
+      isMuted: false,
+      volume: 60,
+      soloBest: 0,
+      hasSoundEffects: true,
+    }),
+    save,
   });
   const store = createAppStore();
   store.getState().loadPlayer();
@@ -45,7 +53,7 @@ async function openMatch() {
   function readTicks() {
     return sounds.playClockTick.mock.calls.map(([, seconds]) => seconds);
   }
-  return { guessFor, hear, readTicks, sounds, store };
+  return { guessFor, hear, readTicks, save, sounds, store };
 }
 
 test("the chime opens the match once, and not each round", async () => {
@@ -54,7 +62,7 @@ test("the chime opens the match once, and not each round", async () => {
   hear(RoomPhase.Loading);
   expect(sounds.playStartChime).toHaveBeenCalledExactlyOnceWith(60);
   await vi.advanceTimersByTimeAsync(0);
-  expect(store.getState().startChimeEndsAt).toBe(Date.now() + chimeMs);
+  expect(store.getState().openingEndsAt).toBe(Date.now() + chimeMs);
   hear(RoomPhase.Loading, { round: { ...openRound, id: 8 } });
   hear(RoomPhase.Guessing);
   hear(RoomPhase.Reveal);
@@ -65,6 +73,63 @@ test("the chime opens the match once, and not each round", async () => {
   expect(sounds.playStartChime).toHaveBeenCalledTimes(2);
 });
 
+test("a countdown opens each round after the first, once", async () => {
+  const { hear, sounds, store } = await openMatch();
+  hear(RoomPhase.Lobby);
+  hear(RoomPhase.Loading);
+  hear(RoomPhase.Guessing);
+  expect(sounds.playCountdown).not.toHaveBeenCalled();
+  for (const roundNumber of [2, 3]) {
+    sounds.playCountdown.mockClear();
+    hear(RoomPhase.Reveal, { roundNumber: roundNumber - 1 });
+    hear(RoomPhase.Loading, { roundNumber });
+    expect(store.getState().openingEndsAt).toBe(Number.POSITIVE_INFINITY);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.getState().openingEndsAt).toBe(Date.now() + countdownMs);
+    const replaced = { ...openRound, id: 20 + roundNumber };
+    hear(RoomPhase.Loading, { roundNumber, round: replaced });
+    hear(RoomPhase.Guessing, { roundNumber });
+    hear(RoomPhase.Loading, { roundNumber });
+    expect(sounds.playCountdown).toHaveBeenCalledExactlyOnceWith(60);
+  }
+  expect(sounds.playStartChime).toHaveBeenCalledOnce();
+});
+
+test("without the effects nothing plays and the video does not wait", async () => {
+  const { guessFor, hear, readTicks, save, sounds, store } = await openMatch();
+  store.getState().toggleSoundEffects();
+  expect(save).toHaveBeenLastCalledWith(
+    expect.objectContaining({ hasSoundEffects: false, isMuted: false }),
+  );
+  hear(RoomPhase.Lobby);
+  hear(RoomPhase.Loading);
+  hear(RoomPhase.Reveal);
+  hear(RoomPhase.Loading, { roundNumber: 2 });
+  expect(store.getState().openingEndsAt).toBe(0);
+  guessFor(30);
+  vi.advanceTimersByTime(2_500);
+  expect(sounds.playStartChime).not.toHaveBeenCalled();
+  expect(sounds.playCountdown).not.toHaveBeenCalled();
+  expect(readTicks()).toEqual([]);
+  store.getState().toggleSoundEffects();
+  vi.advanceTimersByTime(1_000);
+  expect(readTicks()).toEqual([27]);
+});
+
+test("turning the effects off cuts what plays and lets the video be heard", async () => {
+  const { hear, sounds, store } = await openMatch();
+  const late = Promise.withResolvers<number>();
+  sounds.playCountdown.mockReturnValueOnce(late.promise);
+  hear(RoomPhase.Reveal);
+  hear(RoomPhase.Loading, { roundNumber: 2 });
+  sounds.silence.mockClear();
+  store.getState().toggleSoundEffects();
+  expect(sounds.silence).toHaveBeenCalledOnce();
+  late.resolve(countdownMs);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(store.getState()).toMatchObject({ openingEndsAt: 0, isMuted: false });
+});
+
 test("the video waits for a chime that is slow to start, and for no other", async () => {
   const { hear, sounds, store } = await openMatch();
   const late = Promise.withResolvers<number>();
@@ -72,10 +137,10 @@ test("the video waits for a chime that is slow to start, and for no other", asyn
   hear(RoomPhase.Lobby);
   hear(RoomPhase.Loading);
   await vi.advanceTimersByTimeAsync(900);
-  expect(store.getState().startChimeEndsAt).toBe(Number.POSITIVE_INFINITY);
+  expect(store.getState().openingEndsAt).toBe(Number.POSITIVE_INFINITY);
   late.resolve(chimeMs);
   await vi.advanceTimersByTimeAsync(0);
-  expect(store.getState().startChimeEndsAt).toBe(Date.now() + chimeMs);
+  expect(store.getState().openingEndsAt).toBe(Date.now() + chimeMs);
   const left = Promise.withResolvers<number>();
   sounds.playStartChime.mockReturnValueOnce(left.promise);
   hear(RoomPhase.Finished);
@@ -83,7 +148,7 @@ test("the video waits for a chime that is slow to start, and for no other", asyn
   store.getState().closeRoom();
   left.resolve(chimeMs);
   await vi.advanceTimersByTimeAsync(0);
-  expect(store.getState().startChimeEndsAt).toBe(0);
+  expect(store.getState().openingEndsAt).toBe(0);
 });
 
 test("who reloads or wakes up in the middle hears no chime", async () => {
@@ -92,18 +157,22 @@ test("who reloads or wakes up in the middle hears no chime", async () => {
   hear(RoomPhase.Lobby);
   hear(RoomPhase.Loading, { roundNumber: 3 });
   expect(sounds.playStartChime).not.toHaveBeenCalled();
+  expect(sounds.playCountdown).not.toHaveBeenCalled();
 });
 
-test("a silent player gets no chime and no clock, and the video does not wait", async () => {
+test("a silent player gets no chime, no countdown and no clock, and the video does not wait", async () => {
   const { guessFor, hear, sounds, store } = await openMatch();
   store.getState().toggleSound();
   hear(RoomPhase.Lobby);
   hear(RoomPhase.Loading);
+  hear(RoomPhase.Reveal);
+  hear(RoomPhase.Loading, { roundNumber: 2 });
   guessFor(30);
   vi.advanceTimersByTime(30_000);
+  expect(sounds.playCountdown).not.toHaveBeenCalled();
   expect(sounds.playStartChime).not.toHaveBeenCalled();
   expect(sounds.playClockTick).not.toHaveBeenCalled();
-  expect(store.getState().startChimeEndsAt).toBe(0);
+  expect(store.getState().openingEndsAt).toBe(0);
 });
 
 test("the clock ticks each of the last 30 seconds, and twice in the last 5", async () => {
@@ -215,7 +284,7 @@ test("leaving silences what is playing", async () => {
   vi.advanceTimersByTime(1_000);
   await store.getState().leaveRoom();
   expect(sounds.silence).toHaveBeenCalled();
-  expect(store.getState().startChimeEndsAt).toBe(0);
+  expect(store.getState().openingEndsAt).toBe(0);
   vi.advanceTimersByTime(5_000);
   expect(readTicks()).toEqual([30, 29]);
 });

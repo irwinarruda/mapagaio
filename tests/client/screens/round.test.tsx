@@ -144,6 +144,25 @@ test("a player saved before there was a volume keeps the name", () => {
   expect(useApp.getState()).toMatchObject({ ...saved, volume: 100 });
 });
 
+test("a player turns the effects off, and only them, for the next games too", async () => {
+  const { user } = await openRoom("ALONE", "Make a guess");
+  await pass(coverMs);
+  const effects = screen.getByRole("switch", { name: "Sound effects" });
+  expect(effects).toBeChecked();
+  await user.click(effects);
+  await pass(300);
+  expect(effects).not.toBeChecked();
+  expect(video()).toContain("volume 100");
+  expect(press("Mute")).toBeVisible();
+  slideVolume(35);
+  useApp.setState({ hasSoundEffects: true });
+  useApp.getState().loadPlayer();
+  expect(useApp.getState()).toMatchObject({
+    hasSoundEffects: false,
+    volume: 35,
+  });
+});
+
 test("one saved answer that broke does not take the others with it", () => {
   const profile = { name: "Irene", emoji: "🦉" };
   const broken = { profile, volume: 900, soloBest: "much", lastRoomCode: 7 };
@@ -154,6 +173,7 @@ test("one saved answer that broke does not take the others with it", () => {
     profile,
     isMuted: false,
     volume: 100,
+    hasSoundEffects: true,
     soloBest: 0,
     lastRoomCode: undefined,
   });

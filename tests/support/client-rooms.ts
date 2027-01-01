@@ -64,6 +64,7 @@ export class ManualRoomStream implements IRoomStreamGateway {
 }
 
 export const chimeMs = 4_200;
+export const countdownMs = 2_700;
 
 export function createGameSounds() {
   return {
@@ -72,6 +73,9 @@ export function createGameSounds() {
     setVolume: vi.fn<IGameSoundGateway["setVolume"]>(),
     playStartChime: vi.fn<IGameSoundGateway["playStartChime"]>(
       async () => chimeMs,
+    ),
+    playCountdown: vi.fn<IGameSoundGateway["playCountdown"]>(
+      async () => countdownMs,
     ),
     playClockTick: vi.fn<IGameSoundGateway["playClockTick"]>(),
     silence: vi.fn(),

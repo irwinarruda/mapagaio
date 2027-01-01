@@ -8,16 +8,17 @@ import { readHeardVolume } from "~/modules/rooms/client/app/utils/readHeardVolum
 import { RoomPhase } from "~/modules/rooms/domain/room-phase";
 
 export type GameSoundService = {
-  startChimeEndsAt: number;
+  openingEndsAt: number;
   unlockGameSounds(): () => void;
   loadGameSounds(): Promise<void>;
   followMatch(before?: RoomPhase): void;
+  toggleSoundEffects(): void;
   silenceGame(): void;
 };
 
-type MatchStart = { chimes: number };
+type Openings = { count: number };
 
-type RoundCountdown = {
+type FinalClock = {
   phaseEndsAt?: number;
   timer?: ReturnType<typeof setTimeout>;
 };
@@ -31,11 +32,11 @@ export const createGameSoundService: ServiceCreator<GameSoundService> = (
   set,
   get,
 ) => {
-  const start: MatchStart = { chimes: 0 };
-  const countdown: RoundCountdown = {};
+  const openings: Openings = { count: 0 };
+  const clock: FinalClock = {};
 
   return {
-    startChimeEndsAt: 0,
+    openingEndsAt: 0,
     unlockGameSounds() {
       const gameSoundGateway = container.get("IGameSoundGateway");
       return gameSoundGateway.unlockOnTap();
@@ -45,86 +46,100 @@ export const createGameSoundService: ServiceCreator<GameSoundService> = (
       await gameSoundGateway.load();
     },
     followMatch(before) {
-      void _chimeAtStart(set, get, start, before);
-      _countDown(get, countdown);
+      void _openRound(set, get, openings, before);
+      _startClock(get, clock);
+    },
+    toggleSoundEffects() {
+      const { hasSoundEffects, saveSound, silenceGame } = get();
+      saveSound({ hasSoundEffects: !hasSoundEffects });
+      if (hasSoundEffects) silenceGame();
     },
     silenceGame() {
       const gameSoundGateway = container.get("IGameSoundGateway");
       gameSoundGateway.silence();
-      start.chimes += 1;
-      set({ startChimeEndsAt: 0 });
+      openings.count += 1;
+      set({ openingEndsAt: 0 });
     },
   };
 };
 
-async function _chimeAtStart(
+async function _openRound(
   set: SetOwn<GameSoundService>,
   get: () => AppServices,
-  start: MatchStart,
+  openings: Openings,
   before?: RoomPhase,
 ) {
   const { room } = get();
+  const volume = _readEffectsVolume(get());
+  if (room?.phase !== RoomPhase.Loading || volume === 0) return;
+  const isFirstRound = room.roundNumber === 1;
   const wasWaiting =
     before === RoomPhase.Lobby || before === RoomPhase.Finished;
-  const isFirstRound =
-    room?.phase === RoomPhase.Loading && room.roundNumber === 1;
-  const volume = readHeardVolume(get());
-  if (!wasWaiting || !isFirstRound || volume === 0) return;
+  const isExpected = isFirstRound ? wasWaiting : before === RoomPhase.Reveal;
+  if (!isExpected) return;
   const gameSoundGateway = container.get("IGameSoundGateway");
-  start.chimes += 1;
-  const chime = start.chimes;
-  set({ startChimeEndsAt: Number.POSITIVE_INFINITY });
-  const chimeMs = await gameSoundGateway.playStartChime(volume);
-  if (chime === start.chimes) set({ startChimeEndsAt: Date.now() + chimeMs });
+  openings.count += 1;
+  const opening = openings.count;
+  set({ openingEndsAt: Number.POSITIVE_INFINITY });
+  const openingMs = await (isFirstRound
+    ? gameSoundGateway.playStartChime(volume)
+    : gameSoundGateway.playCountdown(volume));
+  if (opening === openings.count) {
+    set({ openingEndsAt: Date.now() + openingMs });
+  }
 }
 
-function _countDown(get: () => AppServices, countdown: RoundCountdown) {
+function _startClock(get: () => AppServices, clock: FinalClock) {
   const { room, clockOffsetMs } = get();
   if (room?.phase !== RoomPhase.Guessing) return;
   const { phaseEndsAt } = room;
-  const isRunning = phaseEndsAt === countdown.phaseEndsAt;
+  const isRunning = phaseEndsAt === clock.phaseEndsAt;
   if (phaseEndsAt === undefined || isRunning) return;
-  clearTimeout(countdown.timer);
-  countdown.phaseEndsAt = phaseEndsAt;
-  _waitTick(get, countdown, phaseEndsAt - clockOffsetMs, ClockSeconds);
+  clearTimeout(clock.timer);
+  clock.phaseEndsAt = phaseEndsAt;
+  _waitTick(get, clock, phaseEndsAt - clockOffsetMs, ClockSeconds);
 }
 
 function _waitTick(
   get: () => AppServices,
-  countdown: RoundCountdown,
+  clock: FinalClock,
   endsAt: number,
   latest: number,
 ) {
   const left = _secondsTo(endsAt);
   const next = _findTick(Math.min(latest, left));
   if (next <= 0) return;
-  countdown.timer = setTimeout(
-    () => _tick(get, countdown, endsAt, next),
+  clock.timer = setTimeout(
+    () => _tick(get, clock, endsAt, next),
     (left - next) * 1000,
   );
 }
 
 function _tick(
   get: () => AppServices,
-  countdown: RoundCountdown,
+  clock: FinalClock,
   endsAt: number,
   secondsLeft: number,
 ) {
   const { room, guess } = get();
   const isOver =
     room?.phase !== RoomPhase.Guessing ||
-    room.phaseEndsAt !== countdown.phaseEndsAt;
+    room.phaseEndsAt !== clock.phaseEndsAt;
   if (isOver) {
-    countdown.phaseEndsAt = undefined;
+    clock.phaseEndsAt = undefined;
     return;
   }
   const isStalled = secondsLeft - _secondsTo(endsAt) >= StallSeconds;
-  const volume = readHeardVolume(get());
+  const volume = _readEffectsVolume(get());
   if (!isStalled && volume > 0 && !guess?.isConfirmed) {
     const gameSoundGateway = container.get("IGameSoundGateway");
     gameSoundGateway.playClockTick(volume, secondsLeft);
   }
-  _waitTick(get, countdown, endsAt, secondsLeft - ShortestGapSeconds);
+  _waitTick(get, clock, endsAt, secondsLeft - ShortestGapSeconds);
+}
+
+function _readEffectsVolume(state: AppServices) {
+  return state.hasSoundEffects ? readHeardVolume(state) : 0;
 }
 
 function _findTick(seconds: number) {

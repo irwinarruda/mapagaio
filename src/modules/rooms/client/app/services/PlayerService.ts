@@ -1,9 +1,5 @@
 import { container } from "~/client/shared/container";
-import type {
-  AppServices,
-  ServiceCreator,
-  SetOwn,
-} from "~/client/shared/stores/app";
+import type { ServiceCreator, SetOwn } from "~/client/shared/stores/app";
 import type {
   SavedPlayer,
   Sound,
@@ -16,6 +12,7 @@ export type PlayerService = {
   profile?: Profile;
   isMuted: boolean;
   volume: number;
+  hasSoundEffects: boolean;
   lastRoomCode?: string;
   soloBest: number;
   nameDraft: string;
@@ -26,7 +23,7 @@ export type PlayerService = {
   chooseEmoji(emoji: string): void;
   confirmProfile(fallbackName?: string): Profile | undefined;
   saveProfile(profile: Profile): void;
-  saveSound(sound: Sound): void;
+  saveSound(sound: Partial<Sound>): void;
   rememberRoom(code?: string): void;
   saveSoloResult(share: number): void;
 };
@@ -38,6 +35,7 @@ export const createPlayerService: ServiceCreator<PlayerService> = (
   profile: undefined,
   isMuted: false,
   volume: 100,
+  hasSoundEffects: true,
   lastRoomCode: undefined,
   soloBest: 0,
   nameDraft: "",
@@ -74,33 +72,24 @@ export const createPlayerService: ServiceCreator<PlayerService> = (
     return undefined;
   },
   saveProfile(profile) {
-    _savePlayer(set, get, { profile });
+    _savePlayer(set, { profile });
     set({ nameDraft: profile.name, emojiDraft: profile.emoji });
   },
   saveSound(sound) {
-    _savePlayer(set, get, sound);
+    _savePlayer(set, sound);
   },
   rememberRoom(code) {
     const { lastRoomCode } = get();
-    if (lastRoomCode !== code) _savePlayer(set, get, { lastRoomCode: code });
+    if (lastRoomCode !== code) _savePlayer(set, { lastRoomCode: code });
   },
   saveSoloResult(share) {
     const { soloBest } = get();
-    if (share > soloBest) _savePlayer(set, get, { soloBest: share });
+    if (share > soloBest) _savePlayer(set, { soloBest: share });
   },
 });
 
-function _savePlayer(
-  set: SetOwn<PlayerService>,
-  get: () => AppServices,
-  change: Partial<SavedPlayer>,
-) {
-  const { profile, isMuted, volume, lastRoomCode, soloBest } = {
-    ...get(),
-    ...change,
-  };
-  const player = { profile, isMuted, volume, lastRoomCode, soloBest };
+function _savePlayer(set: SetOwn<PlayerService>, change: Partial<SavedPlayer>) {
   const playerGateway = container.get("IPlayerGateway");
-  playerGateway.save(player);
-  set(player);
+  playerGateway.save({ ...playerGateway.load(), ...change });
+  set(change);
 }

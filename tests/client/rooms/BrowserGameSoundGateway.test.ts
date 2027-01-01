@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { BrowserGameSoundGateway } from "~/modules/rooms/client/app/gateways/BrowserGameSoundGateway";
-import { chimeMs } from "~/tests/support/client-rooms";
+import { chimeMs, countdownMs } from "~/tests/support/client-rooms";
 
 const recipes = "~/modules/rooms/client/app/utils/gameSounds";
 
@@ -136,6 +136,17 @@ test("a chime waits for audio that is waking up, and lasts from then", async () 
   audio.become("running");
   expect(await playing).toBeGreaterThanOrEqual(chimeMs);
   expect(audio.tones.length).toBeGreaterThan(50);
+});
+
+test("the countdown is three beeps and a chord, each on its beat", async () => {
+  const { audio, gateway } = await openGateway();
+  expect(await gateway.playCountdown(100)).toBe(countdownMs);
+  const starts = audio.tones.map(({ start }) => start.mock.calls[0]?.[0]);
+  const beats = [0, 0, 0.6, 0.6, 1.2, 1.2, 1.8, 1.8, 1.8];
+  expect(starts).toHaveLength(beats.length);
+  for (const [index, beat] of beats.entries()) {
+    expect(starts[index]).toBeCloseTo(beat + 0.02);
+  }
 });
 
 test("a chime the audio kept waiting is never heard late", async () => {
