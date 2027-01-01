@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
-import en from "~/client/shared/i18n/home-guide.en.json";
-import ptBR from "~/client/shared/i18n/home-guide.pt-BR.json";
+import en from "~/client/shared/i18n/en.json";
+import enGuide from "~/client/shared/i18n/home-guide.en.json";
+import ptBRGuide from "~/client/shared/i18n/home-guide.pt-BR.json";
 import catalogue from "~/modules/videos/server/repositories/videos.json";
 import { Visitor, withBackend } from "~/tests/support/backend";
 
@@ -14,7 +15,8 @@ async function crawl(path: string, headers: Record<string, string> = {}) {
     headers: { accept: "text/html", ...headers },
   });
   expect(response.status, path).toBe(200);
-  return response.text();
+  const page = await response.text();
+  return page.replaceAll("&#x27;", "'");
 }
 
 function readTags(source: string, name: string) {
@@ -36,6 +38,12 @@ function readCanonical(page: string) {
   return readTags(page, "link").find(({ rel }) => rel === "canonical")?.href;
 }
 
+function readGraph(page: string) {
+  const [, data = ""] =
+    page.match(/<script type="application\/ld\+json">(.*?)<\/script>/) ?? [];
+  return JSON.parse(data)["@graph"];
+}
+
 function readAlternates(source: string, name = "link") {
   return readTags(source, name)
     .filter(({ rel }) => rel === "alternate")
@@ -44,8 +52,8 @@ function readAlternates(source: string, name = "link") {
 
 test("a crawler finds each language at its own address, whole, and a way to the other", async () => {
   for (const { path, other, lang, guide } of [
-    { path: "/", other: "/en", lang: "pt-BR", guide: ptBR },
-    { path: "/en", other: "/", lang: "en", guide: en },
+    { path: "/", other: "/en", lang: "pt-BR", guide: ptBRGuide },
+    { path: "/en", other: "/", lang: "en", guide: enGuide },
   ]) {
     const page = await crawl(path);
     expect(page).toContain(`<html lang="${lang}"`);
@@ -58,32 +66,50 @@ test("a crawler finds each language at its own address, whole, and a way to the 
     ]);
     expect(readMeta(page, "robots")).toBeUndefined();
     expect(readTags(page, "a").map(({ href }) => href)).toContain(other);
-    const words = page.replaceAll("&#x27;", "'");
     for (const { title, body } of [...guide.steps, ...guide.questions]) {
-      expect(words).toContain(title);
-      expect(words).toContain(body);
+      expect(page).toContain(title);
+      expect(page).toContain(body);
     }
   }
 });
 
-test("the first page in English says that its address is the English one", async () => {
-  const page = await crawl("/", { "accept-language": "en-US" });
-  expect(page).toContain('<html lang="en"');
-  expect(readCanonical(page)).toBe(`${Site}/en`);
+test("an address signs as itself, whatever language its visitor reads", async () => {
+  const prefs = encodeURIComponent('{"locale":"pt-BR","theme":"dark"}');
+  for (const { path, lang, headers } of [
+    { path: "/", lang: "en", headers: { "accept-language": "en-US" } },
+    { path: "/en", lang: "en", headers: { "accept-language": "pt-BR" } },
+    {
+      path: "/en",
+      lang: "pt-BR",
+      headers: { cookie: `mapagaio-prefs=${prefs}` },
+    },
+  ]) {
+    const page = await crawl(path, headers);
+    expect(page, path).toContain(`<html lang="${lang}"`);
+    expect(readCanonical(page), path).toBe(Site + path);
+    expect(readMeta(page, "og:url"), path).toBe(Site + path);
+    expect(readGraph(page)[1].url, path).toBe(Site + path);
+  }
 });
 
-test("a saved language wins over the address", async () => {
-  const prefs = encodeURIComponent('{"locale":"pt-BR","theme":"dark"}');
-  const page = await crawl("/en", { cookie: `mapagaio-prefs=${prefs}` });
-  expect(page).toContain('<html lang="pt-BR"');
-  expect(readCanonical(page)).toBe(`${Site}/`);
+test("the legal pages introduce themselves when they are shared", async () => {
+  for (const { path, name, lead } of [
+    { path: "/terms", name: en.terms.title, lead: en.terms.lead },
+    { path: "/privacy", name: en.privacy.title, lead: en.privacy.lead },
+  ]) {
+    const page = await crawl(path, { "accept-language": "en-US" });
+    expect(page).toContain(`<title>${name} · Mapagaio</title>`);
+    expect(readMeta(page, "og:title")).toBe(`${name} · Mapagaio`);
+    expect(readMeta(page, "og:description")).toBe(lead);
+    expect(readMeta(page, "description")).toBe(lead);
+    expect(readMeta(page, "og:url")).toBe(Site + path);
+    expect(readCanonical(page)).toBe(Site + path);
+  }
 });
 
 test("the first page tells machines what the game is", async () => {
   const page = await crawl("/en");
-  const [, data = ""] =
-    page.match(/<script type="application\/ld\+json">(.*?)<\/script>/) ?? [];
-  expect(JSON.parse(data)["@graph"]).toMatchObject([
+  expect(readGraph(page)).toMatchObject([
     { "@type": "WebSite", name: "Mapagaio", url: `${Site}/` },
     {
       "@type": ["VideoGame", "WebApplication"],
@@ -104,7 +130,6 @@ test("every link that is shared has a picture, and a room stays out of search", 
   const room = await crawl("/r/ABCDE");
   expect(readMeta(room, "robots")).toBe("noindex");
   expect(readCanonical(room)).toBeUndefined();
-  expect(readCanonical(await crawl("/terms"))).toBe(`${Site}/terms`);
 });
 
 test("the sitemap lists the first page in each language, and robots.txt leads to it", async () => {
