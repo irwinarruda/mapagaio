@@ -3,6 +3,7 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router";
+import { createIsomorphicFn } from "@tanstack/react-start";
 import { ArrowRight, Play, Users, X } from "lucide-react";
 import { type SubmitEvent, Suspense, useEffect } from "react";
 import { ErrorNote } from "~/client/shared/components/ErrorNote";
@@ -22,12 +23,15 @@ import {
   normalizeRoomCode,
   RoomCodePattern,
 } from "~/modules/rooms/domain/room-code";
+import { HomeGuide as GuideOnServer } from "./HomeGuide";
 import { HomeMap } from "./HomeMap";
 import { PublicRooms } from "./PublicRooms";
 
 const ShownPlayers = 3;
 const GuideId = "how-it-works";
-const HomeGuide = lazyRouteComponent(() => import("./HomeGuide"), "HomeGuide");
+const HomeGuide = createIsomorphicFn()
+  .server(() => GuideOnServer)
+  .client(() => lazyRouteComponent(() => import("./HomeGuide"), "HomeGuide"))();
 
 export function HomeScreen() {
   const { home: t, lobby, errors } = useDictionary();

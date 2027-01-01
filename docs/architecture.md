@@ -106,11 +106,11 @@ The app reads its data with `zod/mini`, which does the same work as `zod` in a t
 
 `bun run gates` fails when a page grows 5% past `infra/quality-gates/budgets.ts`. When a page gets smaller, the number there goes down with it, or the next growth would go unseen.
 
-The guide under the first screen comes whole from the server, and its code arrives after the form can be used. It has its own two dictionaries, `home-guide.en.json` and `home-guide.pt-BR.json`. In `en.json` and `pt-BR.json` every page would carry them, an invitation included.
+The guide under the first screen comes whole from the server, and its code arrives after the form can be used. On the server it is imported directly and not on demand, or the first page after a restart would bring it in a hidden block at the end. It has its own two dictionaries, `home-guide.en.json` and `home-guide.pt-BR.json`. In `en.json` and `pt-BR.json` every page would carry them, an invitation included.
 
 ## What a search engine sees
 
-**Each language has an address.** `/` follows the visitor: the saved choice, then the browser's language, then Portuguese. Google's crawler sends neither a cookie nor a language, so at `/` it only ever reads Portuguese. `/en` is the same screen in English for whoever has chosen nothing, and it is the page a search in English can find. The two name each other with `hreflang`, in the page and in `public/sitemap.xml`, and the canonical address is always that of the language on the screen.
+**Each language has an address.** `/` follows the visitor: the saved choice, then the browser's language, then Portuguese. Google's crawler sends neither a cookie nor a language, so at `/` it only ever reads Portuguese. `/en` is the same screen in English for whoever has chosen nothing, and it is the page a search in English can find. The two name each other with `hreflang`, in the page and in `public/sitemap.xml`, and each signs as itself whatever the visitor reads: the canonical address of `/` is always `/`, even when a browser in English sees it in English. An address whose signals changed with the visitor would tell a crawler two stories.
 
 **The guide under the first screen is there to be read and to be found.** The form alone has too few words for a search engine to know what the game is. It is drawn by the server, below the fold, so the first screen stays the form.
 

@@ -1,7 +1,4 @@
-import {
-  getRouteDictionary,
-  getRouteLocale,
-} from "~/client/shared/i18n/dictionary";
+import { getRouteDictionary } from "~/client/shared/i18n/dictionary";
 import { HomePaths, Locale } from "~/shared/domain/prefs";
 
 const SiteUrl = "https://mapagaio.com";
@@ -26,7 +23,7 @@ const HomeLinks = [
   href: SiteUrl + path,
 }));
 
-export function describeAddress(path: string) {
+function describeAddress(path: string) {
   const url = SiteUrl + path;
   return {
     meta: [{ property: "og:url", content: url }],
@@ -34,9 +31,24 @@ export function describeAddress(path: string) {
   };
 }
 
-export function describeHome({ match }: { match: { context: unknown } }) {
+export function describePage(path: string, name: string, description: string) {
+  const title = `${name} · Mapagaio`;
+  const { meta, links } = describeAddress(path);
+  return {
+    meta: [
+      ...meta,
+      { title },
+      { name: "description", content: description },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description },
+    ],
+    links,
+  };
+}
+
+export function describeHome(locale: Locale, match: { context: unknown }) {
   const { meta } = getRouteDictionary(match);
-  const path = HomePaths[getRouteLocale(match)];
+  const path = HomePaths[locale];
   const address = describeAddress(path);
   const site = {
     "@type": "WebSite",
