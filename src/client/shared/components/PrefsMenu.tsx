@@ -8,6 +8,7 @@ import {
 import { useDictionary } from "~/client/shared/hooks/useDictionary";
 import { usePrefs } from "~/client/shared/hooks/usePrefs";
 import { useApp } from "~/client/shared/stores/app";
+import { revealFrom } from "~/client/shared/utils/revealFrom";
 import { Locale, Theme } from "~/shared/domain/prefs";
 import { ToggleGroup } from "./ToggleGroup";
 
@@ -46,7 +47,10 @@ export function PrefsMenu() {
           <span className="text-fg-muted text-xs">{t.theme}</span>
           <ToggleGroup
             label={t.theme}
-            onToggle={chooseTheme}
+            onToggle={(theme, button) => {
+              if (theme === prefs.theme) return;
+              revealFrom(button, () => chooseTheme(theme));
+            }}
             options={[
               {
                 value: Theme.System,

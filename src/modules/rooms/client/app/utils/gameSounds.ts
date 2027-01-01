@@ -27,8 +27,7 @@ type Tick = { lift: number; level: number };
 
 const LeadSeconds = 0.02;
 const Silence = 0.0001;
-const UrgentSeconds = 10;
-const FinalSeconds = 5;
+const DoubleTickSeconds = 10;
 const BeepSeconds = 0.6;
 const BeepLevels = [0.7, 0.8, 0.9];
 const HallShare = 0.45;
@@ -146,12 +145,11 @@ function openCue(
 }
 
 function chooseTick(secondsLeft: number): Tick {
-  const isBetweenSeconds = !Number.isInteger(secondsLeft);
-  if (isBetweenSeconds) return { lift: 1.12, level: 0.35 };
-  const lift = secondsLeft % 2 === 1 ? 0.84 : 1;
-  if (secondsLeft <= FinalSeconds) return { lift, level: 1 };
-
-  return { lift, level: secondsLeft <= UrgentSeconds ? 0.85 : 0.7 };
+  if (secondsLeft > DoubleTickSeconds) {
+    return { lift: secondsLeft % 2 === 1 ? 0.84 : 1, level: 0.7 };
+  }
+  const isSecondTick = !Number.isInteger(secondsLeft);
+  return isSecondTick ? { lift: 1.19, level: 0.7 } : { lift: 1.41, level: 1 };
 }
 
 function tickMetal(cue: Cue, { lift, level }: Tick) {

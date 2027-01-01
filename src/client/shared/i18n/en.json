@@ -36,6 +36,7 @@
     "keptBody": "Room {code}, with {names}",
     "keptAlone": "Room {code}",
     "keptAction": "Go back",
+    "keptGiveUp": "Give up your place",
     "free": "Free, no account, no ads.",
     "mapLabel": "World map with players' pins",
     "publicRooms": "Open rooms, anyone can enter",

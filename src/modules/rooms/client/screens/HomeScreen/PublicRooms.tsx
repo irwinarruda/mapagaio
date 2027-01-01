@@ -1,5 +1,6 @@
 import { ArrowRight, Lock } from "lucide-react";
 import { useEffect } from "react";
+import { Spinner } from "~/client/shared/components/Spinner";
 import { Button } from "~/client/shared/components/ui/button";
 import { useDictionary } from "~/client/shared/hooks/useDictionary";
 import { useApp } from "~/client/shared/stores/app";
@@ -10,6 +11,7 @@ export function PublicRooms({ onEnter }: { onEnter: (code: string) => void }) {
   const { home: t } = useDictionary();
   const rooms = useApp((state) => state.publicRooms);
   const isRoomBusy = useApp((state) => state.isRoomBusy);
+  const enteringCode = useApp((state) => state.runningTask?.target);
   const watchPublicRooms = useApp((state) => state.watchPublicRooms);
 
   useEffect(watchPublicRooms, [watchPublicRooms]);
@@ -48,6 +50,7 @@ export function PublicRooms({ onEnter }: { onEnter: (code: string) => void }) {
               </span>
             </div>
             <Button
+              aria-busy={room.code === enteringCode}
               aria-label={`${t.join}: ${formatText(t.roomOf, { name: room.hostName })}`}
               className="h-11! rounded-xl px-3.5"
               disabled={isRoomBusy}
@@ -55,7 +58,7 @@ export function PublicRooms({ onEnter }: { onEnter: (code: string) => void }) {
               variant="secondary"
             >
               {t.join}
-              <ArrowRight />
+              {room.code === enteringCode ? <Spinner /> : <ArrowRight />}
             </Button>
           </li>
         ))}

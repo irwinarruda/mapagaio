@@ -115,6 +115,15 @@ export class RoomService {
     });
   }
 
+  giveUpSeat(code: string, session: string) {
+    const room = this.getRoom(code);
+    const { id } = this.getSeat(room, session);
+    room.giveUpSeat(id, this.options.clock());
+    this.closeStreams(code, id);
+    if (room.isVacant) this.deleteRoom(code);
+    else this.publish(room);
+  }
+
   setOptions(code: string, session: string, options: MatchOptions) {
     this.change(code, session, (room, id) => room.setOptions(id, options));
   }
@@ -219,9 +228,7 @@ export class RoomService {
   }
 
   private schedule(room: Room) {
-    const cancelTick = this.cancelTick.get(room.code);
-    if (cancelTick) cancelTick();
-    this.cancelTick.delete(room.code);
+    this.stopTick(room.code);
     const { deadline } = room;
     if (deadline === undefined) return;
     this.cancelTick.set(
@@ -230,12 +237,22 @@ export class RoomService {
     );
   }
 
+  private stopTick(code: string) {
+    const cancelTick = this.cancelTick.get(code);
+    if (cancelTick) cancelTick();
+    this.cancelTick.delete(code);
+  }
+
+  private deleteRoom(code: string) {
+    this.stopTick(code);
+    this.subscriptions.delete(code);
+    this.rooms.deleteRoom(code);
+  }
+
   private tick(room: Room) {
     const now = this.options.clock();
     if (room.isAbandoned(now)) {
-      this.cancelTick.delete(room.code);
-      this.subscriptions.delete(room.code);
-      this.rooms.deleteRoom(room.code);
+      this.deleteRoom(room.code);
       return;
     }
     this.moveOn(room, () => room.tick(now));

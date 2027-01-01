@@ -116,6 +116,27 @@ test("a reload keeps the pin, and whoever leaves finds the way back", async ({
   expect(new URL(tom.url()).pathname).toBe(new URL(ana.url()).pathname);
 });
 
+test("a solo match is given up from the first screen, and its room is gone", async ({
+  visit,
+}) => {
+  const ana = await visit(phone);
+  await openHome(ana);
+  await ana.getByRole("button", { name: "Play solo" }).click();
+  await ana.getByRole("button", { name: "Start", exact: true }).click();
+  await dropPin(ana);
+  const room = ana.url();
+  await ana.goto("/");
+  const title = ana.getByText("Your place is still there");
+  await expect(title).toBeVisible();
+  await ana.getByRole("button", { name: "Give up your place" }).tap();
+  await expect(title).toBeHidden();
+  await ana.reload();
+  await expect(ana.locator("canvas")).toBeAttached();
+  await expect(title).toBeHidden();
+  await ana.goto(room);
+  await expect(ana.getByText("This room is gone")).toBeVisible();
+});
+
 test("a stranger finds a public room and needs its password", async ({
   visit,
 }) => {

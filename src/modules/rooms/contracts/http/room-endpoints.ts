@@ -52,6 +52,11 @@ export const RoomEndpoints = {
     path: "/api/v1/rooms/$code/me",
     params: Params,
   }),
+  giveUpSeat: defineEndpoint({
+    method: "DELETE",
+    path: "/api/v1/rooms/$code/me/seat",
+    params: Params,
+  }),
   setOptions: defineEndpoint({
     method: "PUT",
     path: "/api/v1/rooms/$code/options",

@@ -1,5 +1,6 @@
 import { container } from "~/client/shared/container";
 import { ApiError } from "~/client/shared/error/ApiError";
+import { RoomTask } from "~/modules/rooms/client/app/entities/RoomTask";
 import { Seat } from "~/modules/rooms/client/app/entities/Seat";
 import {
   type ITurnstileGateway,
@@ -7,7 +8,10 @@ import {
 } from "~/modules/rooms/client/app/gateways/ITurnstileGateway";
 import { createGameSoundService } from "~/modules/rooms/client/app/services/GameSoundService";
 import { createPlayerService } from "~/modules/rooms/client/app/services/PlayerService";
-import { createRoomService } from "~/modules/rooms/client/app/services/RoomService";
+import {
+  createRoomService,
+  isRoomOpening,
+} from "~/modules/rooms/client/app/services/RoomService";
 import { RoomPhase } from "~/modules/rooms/domain/room-phase";
 import { TurnstileAction } from "~/shared/contracts/http/turnstile";
 import {
@@ -27,6 +31,7 @@ async function openRoom(
   const repository = createRoomRepository(change);
   const stream = new ManualRoomStream();
   const gateway: ITurnstileGateway = turnstile ?? {
+    preload: vi.fn(),
     getToken: vi.fn(async (action) => {
       tokenCount += 1;
       return {
@@ -421,6 +426,7 @@ test("Turnstile failure reports captcha-failed and cancellation stops quietly", 
   const { repository, store } = await openRoom(
     {},
     {
+      preload: vi.fn(),
       getToken: vi
         .fn()
         .mockResolvedValueOnce({ status: TurnstileStatus.Failed })
@@ -473,4 +479,87 @@ test("what a player does is counted once it is done, and never when it fails", a
     ["room_created", { is_solo: true }],
     ["room_joined"],
   ]);
+});
+
+test("the button that was pressed is busy until the room's page is open", async () => {
+  const { repository, store } = await openRoom();
+  store.getState().loadPlayer();
+  store.getState().writeName("Irene");
+  const page = Promise.withResolvers<void>();
+  const openPage = vi.fn(() => page.promise);
+  const creating = store.getState().createRoom(undefined, openPage);
+  expect(store.getState().runningTask).toEqual({ kind: RoomTask.Create });
+  await vi.waitFor(() => expect(openPage).toHaveBeenCalledWith("ABCDE"));
+  expect(store.getState().isRoomBusy).toBe(true);
+  page.resolve();
+  expect(await creating).toBe("ABCDE");
+  expect(store.getState()).toMatchObject({
+    isRoomBusy: false,
+    runningTask: undefined,
+  });
+
+  vi.mocked(repository.createRoom).mockRejectedValueOnce(
+    new ApiError("server-full", 503),
+  );
+  const failing = store.getState().createRoom("You", openPage);
+  expect(store.getState().runningTask).toEqual({ kind: RoomTask.PlaySolo });
+  expect(await failing).toBeUndefined();
+  expect(openPage).toHaveBeenCalledOnce();
+  expect(store.getState()).toMatchObject({
+    isRoomBusy: false,
+    runningTask: undefined,
+    roomError: "server-full",
+  });
+});
+
+test("the progress goes on from the button to the first sight of the room", async () => {
+  const { store, stream } = await openRoom();
+  store.getState().closeRoom();
+  expect(isRoomOpening(store.getState())).toBe(false);
+  const creating = store.getState().createRoom("You");
+  expect(isRoomOpening(store.getState())).toBe(true);
+  await creating;
+  const entering = store.getState().enterRoom("ABCDE");
+  expect(isRoomOpening(store.getState())).toBe(true);
+  await entering;
+  expect(isRoomOpening(store.getState())).toBe(true);
+  stream.handlers?.onRoom(createRoomDTO());
+  expect(isRoomOpening(store.getState())).toBe(false);
+});
+
+test("who was just given a seat is not asked about it, and a reload is", async () => {
+  const { repository, store, stream } = await openRoom();
+  store.getState().closeRoom();
+  vi.mocked(repository.previewRoom).mockClear();
+  await store.getState().createRoom("You");
+  await store.getState().enterRoom("ABCDE");
+  expect(repository.previewRoom).not.toHaveBeenCalled();
+  expect(stream.isClosed).toBe(false);
+  store.getState().closeRoom();
+  await store.getState().enterRoom("ABCDE");
+  expect(repository.previewRoom).toHaveBeenCalledOnce();
+});
+
+test("a seat given up without a connection stays on the first screen", async () => {
+  const { repository, store } = await openRoom();
+  store.setState({
+    lastRoomCode: "ABCDE",
+    keptSeat: { code: "ABCDE", others: [] },
+  });
+  vi.mocked(repository.giveUpSeat).mockRejectedValueOnce(new TypeError("down"));
+  await store.getState().giveUpKeptSeat();
+  expect(store.getState()).toMatchObject({
+    keptSeat: { code: "ABCDE" },
+    lastRoomCode: "ABCDE",
+    roomError: "offline",
+  });
+  vi.mocked(repository.giveUpSeat).mockRejectedValueOnce(
+    new ApiError("room-not-found", 404),
+  );
+  await store.getState().giveUpKeptSeat();
+  expect(store.getState()).toMatchObject({
+    keptSeat: undefined,
+    lastRoomCode: undefined,
+    roomError: undefined,
+  });
 });

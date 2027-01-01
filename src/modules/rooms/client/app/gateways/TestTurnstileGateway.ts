@@ -8,6 +8,8 @@ import {
 export class TestTurnstileGateway implements ITurnstileGateway {
   private nextId = 0;
 
+  preload() {}
+
   async getToken(action: TurnstileAction): Promise<TurnstileResult> {
     this.nextId += 1;
     return {

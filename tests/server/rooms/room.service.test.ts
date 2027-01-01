@@ -247,6 +247,31 @@ test("a room nobody is in is deleted, and one never opened too", () => {
   expect(() => service.previewRoom(other)).toThrow("room-not-found");
 });
 
+test("a solo room is gone the moment its player gives up the seat", () => {
+  const { service, clock } = createRoomService();
+  const code = service.createRoom("zoe", { name: "Zoe", emoji: "🐸" }, true);
+  const zoe = connect(service, code, "zoe");
+  service.startMatch(code, "zoe");
+  const heard = zoe.received.length;
+  service.giveUpSeat(code, "zoe");
+  expect(zoe.onClosed).toHaveBeenCalledOnce();
+  expect(() => service.previewRoom(code)).toThrow("room-not-found");
+  zoe.close();
+  clock.advance(RoomTiming.emptyRoomMs * 2);
+  expect(zoe.received).toHaveLength(heard);
+});
+
+test("a shared room stays until the last seat is given up, and nobody gives up another's", () => {
+  const { service, code, host } = openRoom();
+  service.startMatch(code, "ana");
+  expect(() => service.giveUpSeat(code, "eve")).toThrow("not-a-player");
+  service.giveUpSeat(code, "bia");
+  expect(host.room.players.map(({ name }) => name)).toEqual(["Ana"]);
+  expect(service.previewRoom(code, "bia").isMember).toBe(false);
+  service.giveUpSeat(code, "ana");
+  expect(() => service.previewRoom(code)).toThrow("room-not-found");
+});
+
 test("another browser goes on with the points, and the first one loses the seat", () => {
   const { service, code, players } = openRoom();
   const [, bia] = players;

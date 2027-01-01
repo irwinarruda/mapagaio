@@ -17,6 +17,7 @@ export type IRoomRepository = {
   listRooms(): Promise<ListRoomsResponseDTO>;
   joinRoom(code: string, input: JoinRoomRequestDTO): Promise<void>;
   leaveRoom(code: string): Promise<void>;
+  giveUpSeat(code: string): Promise<void>;
   setOptions(code: string, options: MatchOptions): Promise<void>;
   setSettings(code: string, change: RoomSettingsChange): Promise<void>;
   sendMessage(code: string, text: string): Promise<void>;

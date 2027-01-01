@@ -1,5 +1,11 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
+import { mockDb } from "~/client/mock/db";
+import { container } from "~/client/shared/container";
 import { useApp } from "~/client/shared/stores/app";
+import {
+  type TurnstileResult,
+  TurnstileStatus,
+} from "~/modules/rooms/client/app/gateways/ITurnstileGateway";
 import { openApp, press, see } from "~/tests/support/open-app";
 
 type User = Awaited<ReturnType<typeof openApp>>["user"];
@@ -110,4 +116,74 @@ test("a screen that breaks says so and offers a way on", async () => {
   expect(press("Reload the page")).toBeEnabled();
   expect(complain).toHaveBeenCalled();
   complain.mockRestore();
+});
+
+test("the button that was pressed spins and waits, and so does the top of the page", async () => {
+  const { user } = await openApp("/");
+  const progress = () =>
+    screen.queryByRole("progressbar", { name: "Loading…" });
+  expect(progress()).toBeNull();
+  const answer = Promise.withResolvers<TurnstileResult>();
+  const turnstile = container.get("ITurnstileGateway");
+  vi.spyOn(turnstile, "getToken").mockReturnValueOnce(answer.promise);
+  await user.click(press("Play solo"));
+  expect(press("Play solo")).toBeDisabled();
+  expect(press("Play solo")).toHaveAttribute("aria-busy", "true");
+  expect(press("Create a room")).toBeDisabled();
+  expect(press("Create a room")).toHaveAttribute("aria-busy", "false");
+  expect(progress()).toBeVisible();
+  await act(async () => answer.resolve({ status: TurnstileStatus.Ready }));
+  expect(await see("Solo match")).toBeVisible();
+  expect(progress()).toBeNull();
+});
+
+test("a kept place is given up with one tap, and its solo room is gone", async () => {
+  const { user, router } = await openApp("/");
+  await user.click(press("Play solo"));
+  await see("Solo match");
+  const code = useApp.getState().room?.code ?? "";
+  await router.navigate({ to: "/" });
+  await see("Your place is still there");
+  expect(mockDb.rooms.has(code)).toBe(true);
+  await user.click(press("Give up your place"));
+  expect(screen.queryByText("Your place is still there")).toBeNull();
+  expect(mockDb.rooms.has(code)).toBe(false);
+  expect(useApp.getState().lastRoomCode).toBeUndefined();
+});
+
+test("a new theme opens as a circle from the button that chose it", async () => {
+  const { user } = await openApp("/");
+  const { dataset, style } = document.documentElement;
+  const start = vi.fn((change: () => void) => {
+    change();
+    return { ready: Promise.reject(new Error("skipped")) };
+  });
+  Object.assign(document, { startViewTransition: start });
+  await user.click(press("Language and appearance"));
+  const dark = await screen.findByRole("button", { name: "Dark" });
+  vi.spyOn(dark, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(window.innerWidth - 60, 20, 40, 20),
+  );
+  await user.click(dark);
+  expect(dataset.theme).toBe("dark");
+  expect(style.getPropertyValue("--reveal-at")).toBe(
+    `${window.innerWidth - 40}px 30px`,
+  );
+  const reach = Math.hypot(window.innerWidth - 40, window.innerHeight - 30);
+  expect(style.getPropertyValue("--reveal-reach")).toBe(`${reach}px`);
+  await user.click(dark);
+  expect(start).toHaveBeenCalledOnce();
+
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  await user.click(press("Light"));
+  expect(dataset.theme).toBe("light");
+  expect(start).toHaveBeenCalledOnce();
+  Reflect.deleteProperty(document, "startViewTransition");
+});
+
+test("a browser that cannot animate the theme just changes it", async () => {
+  const { user } = await openApp("/");
+  await user.click(press("Language and appearance"));
+  await user.click(await screen.findByRole("button", { name: "Dark" }));
+  expect(document.documentElement.dataset.theme).toBe("dark");
 });

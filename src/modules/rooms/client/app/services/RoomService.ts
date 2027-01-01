@@ -6,6 +6,7 @@ import type {
   ServiceCreator,
   SetOwn,
 } from "~/client/shared/stores/app";
+import { RoomTask } from "~/modules/rooms/client/app/entities/RoomTask";
 import { Seat } from "~/modules/rooms/client/app/entities/Seat";
 import { TurnstileStatus } from "~/modules/rooms/client/app/gateways/ITurnstileGateway";
 import { findMe, labelPlayer } from "~/modules/rooms/client/app/utils/players";
@@ -36,6 +37,13 @@ export type KeptSeat = {
   others: string[];
 };
 
+export type RunningTask = {
+  kind: RoomTask;
+  target?: string;
+};
+
+type OpenPage = (code: string) => Promise<void>;
+
 export type RoomService = {
   seat: Seat;
   room?: RoomDTO;
@@ -43,6 +51,7 @@ export type RoomService = {
   clockOffsetMs: number;
   isConnectionLost: boolean;
   isRoomBusy: boolean;
+  runningTask?: RunningTask;
   roomError?: string;
   guess?: PinnedGuess;
   keptSeat?: KeptSeat;
@@ -53,12 +62,17 @@ export type RoomService = {
   passwordDraft: string;
   isMapOpen: boolean;
   isChatOpen: boolean;
-  createRoom(fallbackName?: string): Promise<string | undefined>;
+  prepareEntry(): void;
+  createRoom(
+    fallbackName?: string,
+    openPage?: OpenPage,
+  ): Promise<string | undefined>;
   findKeptSeat(): Promise<void>;
+  giveUpKeptSeat(): Promise<void>;
   enterRoom(code: string): Promise<void>;
   watchPublicRooms(): () => void;
   joinRoom(code: string, seat?: Profile): Promise<boolean>;
-  joinFromHome(code: string): Promise<boolean>;
+  joinFromHome(code: string, openPage?: OpenPage): Promise<boolean>;
   closeRoom(): void;
   leaveRoom(): Promise<void>;
   setOptions(change: Partial<MatchOptions>): Promise<void>;
@@ -82,6 +96,7 @@ export type RoomService = {
 
 type RoomConnection = {
   openCode?: string;
+  seatedCode?: string;
   entries: number;
   running: number;
   savedOptions?: MatchOptions;
@@ -120,26 +135,35 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
     seat: Seat.Unknown,
     clockOffsetMs: 0,
     isRoomBusy: false,
+    runningTask: undefined,
     publicRooms: [],
-    async createRoom(fallbackName) {
+    prepareEntry() {
+      const turnstileGateway = container.get("ITurnstileGateway");
+      turnstileGateway.preload();
+    },
+    async createRoom(fallbackName, openPage) {
       const { confirmProfile } = get();
       const profile = confirmProfile(fallbackName);
       if (!profile) return undefined;
       const isSolo = fallbackName !== undefined;
       const roomRepository = container.get("IRoomRepository");
-      const created = await _attempt(set, connection, async () => {
+      const kind = isSolo ? RoomTask.PlaySolo : RoomTask.Create;
+      return _runTask(set, connection, { kind }, async () => {
         const turnstile = await _requestTurnstile(TurnstileAction.CreateRoom);
         if (turnstile.status === TurnstileStatus.Cancelled) return undefined;
-        return roomRepository.createRoom({
+        const { code } = await roomRepository.createRoom({
           profile,
           isSolo,
           turnstileToken: turnstile.token,
         });
+        const analyticsGateway = container.get("IAnalyticsGateway");
+        analyticsGateway.capture(AnalyticsEvent.RoomCreated, {
+          is_solo: isSolo,
+        });
+        connection.seatedCode = code;
+        if (openPage) await openPage(code);
+        return code;
       });
-      if (!created) return undefined;
-      const analyticsGateway = container.get("IAnalyticsGateway");
-      analyticsGateway.capture(AnalyticsEvent.RoomCreated, { is_solo: isSolo });
-      return created.code;
     },
     async findKeptSeat() {
       const { lastRoomCode, profile, rememberRoom } = get();
@@ -162,6 +186,23 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
         if (_isRefusal(error)) rememberRoom(undefined);
       }
     },
+    async giveUpKeptSeat() {
+      const { keptSeat, rememberRoom } = get();
+      if (!keptSeat) return;
+      const roomRepository = container.get("IRoomRepository");
+      const task = { kind: RoomTask.GiveUpSeat };
+      const isGone = await _runTask(set, connection, task, async () => {
+        try {
+          await roomRepository.giveUpSeat(keptSeat.code);
+        } catch (error) {
+          if (!_isRefusal(error)) throw error;
+        }
+        return true;
+      });
+      if (!isGone) return;
+      set({ keptSeat: undefined });
+      rememberRoom(undefined);
+    },
     watchPublicRooms() {
       void _findPublicRooms(set);
       const timer = setInterval(
@@ -174,9 +215,16 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
       connection.openCode = code;
       connection.entries += 1;
       const entry = connection.entries;
+      const isJustSeated = connection.seatedCode === code;
+      connection.seatedCode = undefined;
       clearTimeout(connection.retry);
       if (!_isStillIn(get, code)) {
-        _emptyTheRoom(set, get, connection, { seat: Seat.Unknown });
+        _emptyTheRoom(set, get, connection, { seat: Seat.Asking });
+      }
+      if (isJustSeated) {
+        set({ seat: Seat.Inside });
+        _openStream(set, get, connection, code);
+        return;
       }
       try {
         const roomRepository = container.get("IRoomRepository");
@@ -214,7 +262,8 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
       if (!profile) return false;
       const password = passwordDraft || undefined;
       const roomRepository = container.get("IRoomRepository");
-      const hasJoined = await _attempt(set, connection, async () => {
+      const task = { kind: RoomTask.Join, target: seat?.name };
+      const hasJoined = await _runTask(set, connection, task, async () => {
         const turnstile = await _requestTurnstile(TurnstileAction.JoinRoom);
         if (turnstile.status === TurnstileStatus.Cancelled) return false;
         await roomRepository.joinRoom(code, {
@@ -230,13 +279,16 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
       });
       return hasJoined ?? false;
     },
-    async joinFromHome(code) {
+    async joinFromHome(code, openPage) {
       const { confirmProfile } = get();
-      if (!readProfile(get())) return true;
-      const profile = confirmProfile();
-      if (!profile) return false;
+      const profile = readProfile(get()) && confirmProfile();
       const roomRepository = container.get("IRoomRepository");
-      const canGoOn = await _attempt(set, connection, async () => {
+      const task = { kind: RoomTask.Join, target: code };
+      const canGoOn = await _runTask(set, connection, task, async () => {
+        if (!profile) {
+          if (openPage) await openPage(code);
+          return true;
+        }
         const turnstile = await _requestTurnstile(TurnstileAction.JoinRoom);
         if (turnstile.status === TurnstileStatus.Cancelled) return false;
         try {
@@ -245,9 +297,11 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
             turnstileToken: turnstile.token,
           });
           _noteJoin();
+          connection.seatedCode = code;
         } catch (error) {
           if (_toErrorCode(error) !== PasswordNeededCode) throw error;
         }
+        if (openPage) await openPage(code);
         return true;
       });
       return canGoOn ?? false;
@@ -364,6 +418,15 @@ export const createRoomService: ServiceCreator<RoomService> = (set, get) => {
     },
   };
 };
+
+export function isRoomOpening({
+  runningTask,
+  seat,
+  room,
+}: Pick<RoomService, "runningTask" | "seat" | "room">) {
+  const isEntering = seat === Seat.Asking || seat === Seat.Inside;
+  return runningTask !== undefined || (isEntering && !room);
+}
 
 export function hasUnreadMessage(
   { messages, meId }: RoomDTO,
@@ -501,6 +564,20 @@ async function _attempt<Result>(
   } finally {
     connection.running -= 1;
     set({ isRoomBusy: connection.running > 0 });
+  }
+}
+
+async function _runTask<Result>(
+  set: SetOwn<RoomService>,
+  connection: RoomConnection,
+  runningTask: RunningTask,
+  action: () => Promise<Result>,
+) {
+  try {
+    set({ runningTask });
+    return await _attempt(set, connection, action);
+  } finally {
+    set({ runningTask: undefined });
   }
 }
 

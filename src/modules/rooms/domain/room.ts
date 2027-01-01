@@ -135,6 +135,10 @@ export class Room {
     return this.password !== "";
   }
 
+  get isVacant() {
+    return this.players.size === 0;
+  }
+
   get isListed() {
     const hasPeople = this.onlinePlayers().length > 0;
     const isOpen = this.settings.isPublic && !this.isSolo && !this.isFull;
@@ -201,6 +205,17 @@ export class Room {
     if (this.hostId === id) this.passHost(now);
     this.noteEmptiness(now);
     this.settleRound(now);
+  }
+
+  giveUpSeat(id: string, now: number) {
+    this.leave(id, now);
+    this.removePlayer(id);
+    for (const round of this.match?.rounds ?? []) {
+      round.guesses.delete(id);
+      round.videoReports.delete(id);
+      round.results = round.results.filter(({ playerId }) => playerId !== id);
+    }
+    if (this.hostId === id) this.passHost(now);
   }
 
   setOnline(id: string, isOnline: boolean, now: number) {

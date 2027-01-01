@@ -117,6 +117,10 @@ function createOverlay(onCancel: () => void) {
 }
 
 export class BrowserTurnstileGateway implements ITurnstileGateway {
+  preload() {
+    if (readSiteKey()) void loadApi().catch(() => {});
+  }
+
   async getToken(action: TurnstileAction): Promise<TurnstileResult> {
     if (typeof document === "undefined") {
       return { status: TurnstileStatus.Ready };

@@ -1,4 +1,10 @@
-import { dropTiles, expect, openScene, test } from "~/tests/support/e2e";
+import {
+  dropTiles,
+  expect,
+  openHome,
+  openScene,
+  test,
+} from "~/tests/support/e2e";
 
 test.beforeEach(({ page }) => dropTiles(page));
 
@@ -102,4 +108,68 @@ test("a video that loads shows a light over the logo, and no map yet", async ({
     .locator(".logo-shimmer")
     .evaluate((logo) => logo.getAnimations().map(({ playState }) => playState));
   expect(running).toEqual(["running"]);
+});
+
+test("a new theme grows from its button until it covers the page", async ({
+  page,
+}) => {
+  await openHome(page);
+  await page
+    .getByRole("button", { name: "Language and appearance" })
+    .first()
+    .click();
+  const html = page.locator("html");
+  for (const theme of ["Dark", "Light"]) {
+    const button = page.getByRole("button", { name: theme, exact: true });
+    await button.click();
+    const reveal = await page.waitForFunction(() => {
+      const found = document
+        .getAnimations()
+        .find(
+          (each) => "animationName" in each && each.animationName === "reveal",
+        );
+      if (!(found?.effect instanceof KeyframeEffect)) return false;
+      return found.effect.getKeyframes().map(({ clipPath }) => `${clipPath}`);
+    });
+    const circle = (await reveal.jsonValue()) || [];
+    await expect(html).toHaveAttribute("data-theme", theme.toLowerCase());
+    const box = await button.boundingBox();
+    const view = page.viewportSize();
+    if (!(box && view)) throw new Error("The button is not there");
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const [closed, open] = circle.map((path) =>
+      (path.match(/[\d.]+/g) ?? []).map(Number),
+    );
+    expect(closed?.[0]).toBe(0);
+    expect(closed?.[1]).toBeCloseTo(x, 0);
+    expect(closed?.[2]).toBeCloseTo(y, 0);
+    const farthest = Math.hypot(
+      Math.max(x, view.width - x),
+      Math.max(y, view.height - y),
+    );
+    expect(open?.[0]).toBeCloseTo(farthest, 0);
+    await expect
+      .poll(() =>
+        html.evaluate((root) => root.matches(":active-view-transition")),
+      )
+      .toBe(false);
+  }
+});
+
+test("who asked for less motion gets the new theme at once", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openHome(page);
+  await page.evaluate(() => {
+    document.startViewTransition = () => {
+      throw new Error("It moved");
+    };
+  });
+  await page
+    .getByRole("button", { name: "Language and appearance" })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
